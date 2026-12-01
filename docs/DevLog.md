@@ -3,6 +3,56 @@
 
 ---
 
+> **Catatan Penggantian Stack (2026-12-02):** Mulai titik ini proyek Nexa tidak lagi memakai
+> backend Go dan frontend Vue. Seluruh aplikasi kini berupa satu aplikasi Next.js 14 (App Router,
+> TypeScript) dengan Prisma ORM dan PostgreSQL 16. Riwayat entri di bawah catatan ini adalah log
+> stack lama dan dipertahankan apa adanya sebagai arsip historis. Kode lama tersedia di `legacy/`.
+
+## [2026-12-02 01:12] — Migrasi penuh ke Next.js 14, Prisma, dan PostgreSQL 16
+
+- **Agent:** Big Pickle
+- **Tipe:** Fitur Baru
+- **Status:** Selesai
+- **Modul:** Auth / Pasien / Rekam Medis / Klaim / Keuangan / Laporan / Master / Admin
+- **File terdampak:**
+  - `package.json`, `next.config.mjs`, `tailwind.config.ts`, `Dockerfile`, `docker-compose.yml`
+  - `prisma/schema.prisma`, `prisma/migrations/202612020001_init/migration.sql`, `prisma/seed.ts`
+  - `src/middleware.ts`, `src/lib/*.ts`, `src/types/*.ts`, `src/validators/*.ts`
+  - `src/app/api/v1/**/route.ts`
+  - `src/repositories/*.ts`, `src/services/*.ts`
+  - `src/app/(auth)/login/*`, `src/app/(app)/**/page.tsx`, `src/components/**/*`
+- **Deskripsi:**
+  Mengganti stack legacy Go/Vue dengan satu aplikasi Next.js 14 App Router berlapis route handler,
+  service, repository, dan Prisma. Mencakup autentikasi JWT `jose` pada cookie `httpOnly` 8 jam,
+  RBAC tujuh role di middleware dan service, registrasi pasien, kunjungan dan diagnosis ICD-10,
+  tindakan ICD-9, grouping INA-CBGs, state machine klaim, analitik, ekspor CSV, serta panel admin.
+- **Error/Kendala:**
+  Skema Prisma tidak memakai `@unique` untuk NIK, nomor BPJS, username, dan STR karena keunikan
+  ditegakkan partial unique index pada migrasi SQL; `prisma migrate dev` tidak dipakai agar tidak
+  terjadi drift.
+- **Next Step:** –
+
+## [2026-12-02 01:12] — Unit test, script verifikasi A-E, dan pembaruan dokumentasi
+
+- **Agent:** Big Pickle
+- **Tipe:** Fitur Baru
+- **Status:** Selesai
+- **Modul:** Testing / Keamanan / Dokumentasi
+- **File terdampak:**
+  - `src/lib/__tests__/permissions.test.ts`
+  - `src/validators/__tests__/validation.test.ts`
+  - `src/services/__tests__/klaimService.test.ts`
+  - `src/services/__tests__/rekamMedisService.test.ts`
+  - `src/services/__tests__/pasienService.test.ts`
+  - `scripts/verify.sh`, `package.json`, `README.md`, `docs/DevLog.md`
+- **Deskripsi:**
+  Menambahkan 50 unit test untuk matriks RBAC, aturan IDOR, validasi Zod, transisi status klaim,
+  larangan diagnosis primer ganda, penguncian rekam medis saat klaim disetujui, serta soft delete
+  pasien. Menambahkan `scripts/verify.sh` yang menjalankan lima tahap verifikasi: kualitas statis,
+  database dan data referensi, smoke test HTTP/RBAC, audit keamanan statis, dan kelengkapan dokumen.
+- **Error/Kendala:** –
+- **Next Step:** –
+
 ## 2026‑11‑09 04:27 (Phase 1 Pre‑Deployment – SSERAPHIM)
 
 ### Deployment Infrastructure Readied

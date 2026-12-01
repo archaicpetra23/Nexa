@@ -173,9 +173,14 @@ SEED_DEMO_ACCOUNTS=true
 ### 3. Migrasi Database & Seeding
 
 ```bash
-npm run prisma:migrate
+npm run prisma:deploy
 npm run prisma:seed
 ```
+
+`prisma:deploy` menerapkan migrasi yang sudah tersedia tanpa membuat migrasi baru. Gunakan
+`prisma:migrate` hanya saat memang sedang mengembangkan perubahan skema; keunikan NIK, nomor BPJS,
+username, dan STR ditegakkan lewat partial unique index pada SQL migrasi sehingga schema Prisma
+tidak memakai `@unique` untuk kolom tersebut.
 
 ### 4. Jalankan Development Server & Test
 
@@ -189,7 +194,12 @@ npm run lint
 
 # Jalankan unit & integration test (Vitest)
 npm run test
+
+# Verifikasi menyeluruh (build, migrasi, data referensi, RBAC, header keamanan)
+npm run verify
 ```
+
+`npm run verify` menjalankan lima tahap: kualitas statis, database, smoke test HTTP/RBAC, audit keamanan statis, dan kelengkapan dokumentasi. Gunakan `VERIFY_SKIP_BUILD=1` untuk melewati build ulang dan `VERIFY_BASE_URL` untuk menguji server yang sudah berjalan.
 
 ---
 
@@ -205,15 +215,18 @@ Nexa/
 │   ├── middleware.ts         # Verifikasi JWT Edge & proteksi rute RBAC
 │   ├── app/
 │   │   ├── (auth)/           # Halaman login
-│   │   ├── (dashboard)/      # Halaman terproteksi (Dashboard, Pasien, Rekam Medis, Klaim, Keuangan, Admin)
+│   │   ├── (app)/            # Halaman terproteksi (Dashboard, Pasien, Rekam Medis, Klaim, Keuangan, Laporan, Master, Admin)
 │   │   └── api/              # Next.js Route Handlers (/api/health & /api/v1/*)
-│   ├── components/           # Komponen UI (shadcn/ui, layout, shared)
-│   ├── hooks/                # Custom hooks (useDebounceSearch)
-│   ├── lib/                  # Prisma client, JWT (jose), Zod schemas, audit logger
+│   ├── components/           # Komponen UI (shadcn/ui, layout, dashboard)
+│   ├── lib/                  # Prisma client, JWT (jose), Zod schemas, audit logger, RBAC
 │   ├── services/             # Business logic & validasi kepemilikan (anti-IDOR)
 │   ├── repositories/         # Akses query database Prisma
+│   ├── validators/           # Skema validasi Zod
 │   └── types/                # Tipe TypeScript & DTO
-├── docs/                     # PRD, Agent.md, Coding_Style.md, Design_UI.md, DevLog.md
+├── scripts/
+│   ├── docker-entrypoint.sh  # Migrasi + seed otomatis saat container start
+│   └── verify.sh             # Verifikasi lima tahap (A-E)
+├── docs/                     # PRD, AGENTS.md, CODING_STYLE.md, Logging.md, DevLog.md
 ├── docker-compose.yml
 ├── Dockerfile
 ├── .env.example
