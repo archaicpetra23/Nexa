@@ -10,7 +10,15 @@ export const USER_ROLES = {
 
 export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES]
 
-export const ALL_USER_ROLES = Object.values(USER_ROLES)
+export const ALL_USER_ROLES = [
+  USER_ROLES.ADMIN_TI,
+  USER_ROLES.PETUGAS_RM,
+  USER_ROLES.DOKTER_DPJP,
+  USER_ROLES.PERAWAT,
+  USER_ROLES.PETUGAS_CASEMIX,
+  USER_ROLES.KEUANGAN,
+  USER_ROLES.MANAJEMEN,
+] as const
 
 export const KLAIM_STATUS = {
   DRAFT: 'draft',
@@ -21,7 +29,12 @@ export const KLAIM_STATUS = {
 
 export type KlaimStatus = (typeof KLAIM_STATUS)[keyof typeof KLAIM_STATUS]
 
-export const ALL_KLAIM_STATUS = Object.values(KLAIM_STATUS)
+export const ALL_KLAIM_STATUS = [
+  KLAIM_STATUS.DRAFT,
+  KLAIM_STATUS.PENDING,
+  KLAIM_STATUS.DISETUJUI,
+  KLAIM_STATUS.DITOLAK,
+] as const
 
 export const JENIS_PERAWATAN = {
   RAWAT_JALAN: 'rawat_jalan',
