@@ -1,3 +1,294 @@
+<script setup lang="ts">
+import { ref, onMounted, watch, computed } from 'vue'
+import { useToast } from 'primevue/usetoast'
+import { useAuthStore } from '../stores/auth'
+import { adminApi } from '../api/nexa'
+import { useRouter } from 'vue-router'
+import DefaultLayout from '../layouts/DefaultLayout.vue'
+import InputText from 'primevue/inputtext'
+import Select from 'primevue/select'
+import DatePicker from 'primevue/datepicker'
+import Button from 'primevue/button'
+import Toast from 'primevue/toast'
+import Dialog from 'primevue/dialog'
+import InputNumber from 'primevue/inputnumber'
+
+import StatusBadge from '../components/StatusBadge.vue'
+import ModernTable from '../components/ModernTable.vue'
+import DeleteConfirm from '../components/DeleteConfirm.vue'
+import FormModal from '../components/FormModal.vue'
+import { formatRupiah, formatTanggal, formatTanggalSingkat, formatTanggalWaktu, formatDateForAPI } from '../utils/format.js'
+
+const authStore = useAuthStore()
+const router = useRouter()
+const toast = useToast()
+
+const tabs = [
+  { key: 'users', label: 'Pengguna' },
+  { key: 'audit', label: 'Audit Trail' },
+]
+const activeTab = ref('users')
+const loading = ref(true)
+
+// Users
+const users = ref([])
+const usersTotal = ref(0)
+const usersLoading = ref(false)
+const userSearch = ref('')
+const userRoleFilter = ref(null)
+const roleFilterOptions = computed(() => [
+  { label: 'Semua Role', value: null },
+  { label: 'admin_ti', value: 'admin_ti' },
+  { label: 'dokter', value: 'dokter' },
+  { label: 'petugas_klaim', value: 'petugas_klaim' },
+  { label: 'admin_rs', value: 'admin_rs' },
+])
+const showUserModal = ref(false)
+const editingUser = ref(null)
+const userSaving = ref(false)
+const userPage = ref(1)
+const userRows = ref(10)
+let userSearchTimeout = null
+
+const userForm = ref({
+  username: '',
+  password: '',
+  nama: '',
+  role: 'dokter',
+  id_unit: 1,
+  profesi: '',
+  spesialisasi: '',
+  no_str: '',
+})
+
+// Audit Trail
+const auditTrail = ref([])
+const auditTotal = ref(0)
+const auditLoading = ref(false)
+const auditUserFilter = ref(null)
+const auditActivityFilter = ref('')
+const auditDateFrom = ref(null)
+const auditDateTo = ref(null)
+const auditUserOptions = computed(() => [
+  { label: 'Semua User', value: null },
+])
+const auditActivityOptions = [
+  { label: 'Semua Aktivitas', value: '' },
+  { label: 'INSERT', value: 'INSERT' },
+  { label: 'UPDATE', value: 'UPDATE' },
+  { label: 'DELETE', value: 'DELETE' },
+  { label: 'LOGIN', value: 'LOGIN' },
+  { label: 'LOGOUT', value: 'LOGOUT' },
+]
+const auditPage = ref(1)
+const auditRows = ref(20)
+
+// Delete Confirm
+const showDeleteConfirm = ref(false)
+const deleteConfirmTitle = ref('Konfirmasi Hapus')
+const deleteConfirmMessage = ref('')
+const deleteTarget = ref(null)
+const deleteType = ref('')
+
+// Watch activeTab to fetch data
+watch(activeTab, async (newTab) => {
+  switch (newTab) {
+    case 'users':
+      if (users.value.length === 0) await fetchUsers()
+      break
+    case 'audit':
+      if (auditTrail.value.length === 0) await fetchAuditTrail()
+      break
+  }
+})
+
+watch([auditDateFrom, auditDateTo], resetAuditPage)
+
+// Initial load
+onMounted(async () => {
+  await fetchUsers()
+  loading.value = false
+})
+
+// ============ Users ============
+async function fetchUsers() {
+  usersLoading.value = true
+  try {
+    const params = { page: userPage.value, limit: userRows.value }
+    if (userSearch.value) params.search = userSearch.value
+    if (userRoleFilter.value) params.role = userRoleFilter.value
+    const res = await adminApi.users(params)
+    if (res.success) {
+      users.value = res.items
+      usersTotal.value = res.total
+    }
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal memuat data pengguna', life: 3000 })
+  } finally {
+    usersLoading.value = false
+  }
+}
+
+function debouncedFetchUsers() {
+  clearTimeout(userSearchTimeout)
+  userSearchTimeout = setTimeout(resetUserPage, 300)
+}
+
+function onUserPageChange(event) {
+  userPage.value = event.page + 1
+  userRows.value = event.rows
+  fetchUsers()
+}
+
+function resetUserPage() {
+  userPage.value = 1
+  fetchUsers()
+}
+
+function openUserModal() {
+  editingUser.value = null
+  userForm.value = {
+    username: '',
+    password: '',
+    nama: '',
+    role: 'dokter',
+    id_unit: 1,
+    profesi: '',
+    spesialisasi: '',
+    no_str: '',
+  }
+  showUserModal.value = true
+}
+
+function editUser(user) {
+  editingUser.value = { ...user }
+  userForm.value = {
+    username: user.username,
+    password: '',
+    nama: user.nama,
+    role: user.role,
+    id_unit: user.id_unit,
+    profesi: user.profesi || '',
+    spesialisasi: user.spesialisasi || '',
+    no_str: user.no_str || '',
+  }
+  showUserModal.value = true
+}
+
+async function saveUser() {
+  userSaving.value = true
+  try {
+    let res
+    if (editingUser.value) {
+      const updatePayload = {
+        nama: userForm.value.nama,
+        role: userForm.value.role,
+        id_unit: userForm.value.id_unit,
+        profesi: userForm.value.profesi,
+        spesialisasi: userForm.value.spesialisasi,
+        no_str: userForm.value.no_str,
+      }
+      if (userForm.value.password) {
+        updatePayload.password = userForm.value.password
+      }
+      res = await adminApi.updateUser(editingUser.value.id_user, updatePayload)
+    } else {
+      const createPayload = {
+        username: userForm.value.username,
+        password: userForm.value.password,
+        nama: userForm.value.nama,
+        role: userForm.value.role,
+        id_unit: userForm.value.id_unit,
+      }
+      res = await adminApi.createUser(createPayload)
+    }
+    if (res.success) {
+      toast.add({ severity: 'success', summary: 'Sukses', detail: editingUser.value ? 'Pengguna diperbarui' : 'Pengguna ditambahkan', life: 3000 })
+      showUserModal.value = false
+      await fetchUsers()
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: res.message || 'Gagal menyimpan pengguna', life: 3000 })
+    }
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal menyimpan pengguna', life: 3000 })
+  } finally {
+    userSaving.value = false
+  }
+}
+
+function confirmDeleteUser(user) {
+  deleteTarget.value = user
+  deleteType.value = 'user'
+  deleteConfirmTitle.value = 'Hapus Pengguna'
+  deleteConfirmMessage.value = `Apakah Anda yakin ingin menghapus pengguna "${user.nama}" (${user.username})? Data akan di-soft delete.`
+  showDeleteConfirm.value = true
+}
+
+// ============ Audit Trail ============
+async function fetchAuditTrail() {
+  auditLoading.value = true
+  try {
+    const params = { page: auditPage.value, limit: auditRows.value }
+    if (auditUserFilter.value) params.user_id = auditUserFilter.value
+    if (auditActivityFilter.value) params.aktivitas = auditActivityFilter.value
+    if (auditDateFrom.value) params.dari = formatDateForAPI(auditDateFrom.value)
+    if (auditDateTo.value) params.sampai = formatDateForAPI(auditDateTo.value)
+    const res = await adminApi.auditTrail(params)
+    if (res.success) {
+      auditTrail.value = res.items
+      auditTotal.value = res.total
+    }
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal memuat audit trail', life: 3000 })
+  } finally {
+    auditLoading.value = false
+  }
+}
+
+function onAuditPageChange(event) {
+  auditPage.value = event.page + 1
+  auditRows.value = event.rows
+  fetchAuditTrail()
+}
+
+function resetAuditPage() {
+  auditPage.value = 1
+  fetchAuditTrail()
+}
+
+// ============ Delete Execute ============
+async function executeDelete() {
+  try {
+    let res
+    if (deleteType.value === 'user') {
+      res = await adminApi.deleteUser(deleteTarget.value.id_user)
+    }
+    if (res.success) {
+      toast.add({ severity: 'success', summary: 'Sukses', detail: 'Data dihapus', life: 3000 })
+      if (deleteType.value === 'user') await fetchUsers()
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: res.message || 'Gagal menghapus', life: 3000 })
+    }
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal menghapus', life: 3000 })
+  }
+  showDeleteConfirm.value = false
+  deleteTarget.value = null
+  deleteType.value = ''
+}
+
+// ============ Helpers ============
+function formatRoleName(role) {
+  const labels: Record<string, string> = {
+    admin_ti: 'Administrator TI',
+    dokter: 'Dokter',
+    petugas_klaim: 'Petugas Klaim',
+    admin_rs: 'Admin Rumah Sakit',
+  }
+  return labels[role] || role
+}
+</script>
+
 <template>
   <DefaultLayout>
     <div class="admin-page">
@@ -11,10 +302,6 @@
           <button v-if="activeTab === 'users'" @click="openUserModal" class="admin-primary-action" type="button">
             <i class="pi pi-plus" aria-hidden="true"></i>
             <span>Tambah Pengguna</span>
-          </button>
-          <button v-if="activeTab === 'units'" @click="openUnitModal" class="admin-primary-action" type="button">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            <span>Tambah Unit</span>
           </button>
         </div>
       </header>
@@ -100,13 +387,13 @@
             <td class="font-mono">{{ item.id_user }}</td>
             <td class="font-mono">{{ item.username }}</td>
             <td class="user-name-cell">{{ item.nama }}</td>
-            <td>{{ item.profesi }}</td>
+            <td>{{ item.profesi || '-' }}</td>
             <td>{{ item.spesialisasi || '-' }}</td>
-            <td class="font-mono">{{ item.no_str }}</td>
+            <td class="font-mono">{{ item.no_str || '-' }}</td>
             <td class="role-cell">
               <Select
                 v-model="item.role"
-                :options="roleNameOptions"
+                :options="roleFilterOptions"
                 optionLabel="label"
                 optionValue="value"
                 :pt="{ overlay: { class: 'admin-role-dropdown' } }"
@@ -128,290 +415,134 @@
 
       </section>
 
-      <!-- Claims Tab -->
-      <section v-if="activeTab === 'claims'" class="admin-section">
+      <!-- Audit Trail Tab -->
+      <section v-if="activeTab === 'audit'" class="admin-section">
         <div class="admin-section-heading">
           <div>
-            <h2>Manajemen Klaim</h2>
-            <p>Tinjau pengajuan dan perbarui status klaim.</p>
+            <h2>Audit Trail</h2>
+            <p>Lacak aktivitas penting dan perubahan data di sistem.</p>
           </div>
-          <span class="admin-count"><i class="pi pi-file-check" aria-hidden="true"></i>{{ claimsTotal }} klaim</span>
+          <span class="admin-count"><i class="pi pi-history" aria-hidden="true"></i>{{ auditTotal }} aktivitas</span>
         </div>
         <div class="admin-filter-bar">
-          <label class="admin-search">
-            <i class="pi pi-search" aria-hidden="true"></i>
-            <InputText v-model="claimSearch" placeholder="Cari nama pasien..." class="text-sm" @input="debouncedFetchClaims" />
-          </label>
+          <div class="admin-select-filter">
+            <i class="pi pi-user" aria-hidden="true"></i>
+            <Select
+              v-model="auditUserFilter"
+              :options="auditUserOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Semua User"
+              class="admin-filter-select"
+              aria-label="Filter berdasarkan pengguna"
+              @change="resetAuditPage"
+            />
+          </div>
           <div class="admin-select-filter">
             <i class="pi pi-filter" aria-hidden="true"></i>
             <Select
-              v-model="claimStatusFilter"
-              :options="claimStatusOptions"
+              v-model="auditActivityFilter"
+              :options="auditActivityOptions"
               optionLabel="label"
               optionValue="value"
-              placeholder="Semua Status"
-              class="admin-filter-select text-sm"
-              aria-label="Filter berdasarkan status klaim"
-              @change="resetClaimPage"
+              placeholder="Semua Aktivitas"
+              class="admin-filter-select"
+              aria-label="Filter berdasarkan aktivitas"
+              @change="resetAuditPage"
             />
           </div>
           <DatePicker
-            v-model="claimDateFrom"
+            v-model="auditDateFrom"
             placeholder="Dari tanggal"
             dateFormat="dd/mm/yy"
             showIcon
             class="admin-date-filter"
-            aria-label="Tanggal klaim mulai"
+            aria-label="Aktivitas sejak tanggal"
           />
           <DatePicker
-            v-model="claimDateTo"
+            v-model="auditDateTo"
             placeholder="Sampai tanggal"
             dateFormat="dd/mm/yy"
             showIcon
             class="admin-date-filter"
-            aria-label="Tanggal klaim sampai"
+            aria-label="Aktivitas sampai tanggal"
           />
-          <button
-            v-if="authStore.user?.role === 'keuangan'"
-            @click="exportClaimsCSV"
-            class="admin-secondary-action"
-            type="button"
-          >
-            <i class="pi pi-download" aria-hidden="true"></i>
-            Ekspor CSV
-          </button>
         </div>
 
         <ModernTable
-          :value="claims"
-          :loading="claimsLoading"
+          :value="auditTrail"
+          :loading="auditLoading"
           paginator
-          :rows="claimRows"
-          :first="(claimPage - 1) * claimRows"
-          :totalRecords="claimsTotal"
-          :rowsPerPageOptions="[10, 20, 50]"
+          :rows="auditRows"
+          :first="(auditPage - 1) * auditRows"
+          :totalRecords="auditTotal"
+          :rowsPerPageOptions="[20, 50, 100]"
           lazy
-          dataKey="id_klaim"
-          ariaLabel="Daftar klaim"
-          @page="onClaimPageChange"
+          ariaLabel="Riwayat aktivitas sistem"
+          @page="onAuditPageChange"
         >
           <template #header>
-            <th scope="col">ID Klaim</th>
-            <th scope="col">No. RM</th>
-            <th scope="col">Pasien</th>
-            <th scope="col">Kode CBGs</th>
-            <th scope="col">Status</th>
-            <th scope="col">Nominal</th>
-            <th scope="col">Tanggal Klaim</th>
-            <th scope="col">Tanggal Update</th>
-            <th scope="col">Petugas</th>
-            <th scope="col">Aksi</th>
+            <th scope="col">Waktu</th>
+            <th scope="col">User</th>
+            <th scope="col">Aktivitas</th>
+            <th scope="col">Tabel</th>
+            <th scope="col">Data ID</th>
           </template>
           <template #row="{ item }">
-            <td class="font-mono">{{ item.id_klaim }}</td>
-            <td class="font-mono">{{ item.id_rekam }}</td>
-            <td class="user-name-cell">{{ item.pasien_nama }}</td>
-            <td class="font-mono">{{ item.kode_cbgs }}</td>
-            <td><StatusBadge :status="item.status_klaim" type="claim" /></td>
-            <td class="font-mono amount-cell">{{ formatRupiah(item.nominal_klaim) }}</td>
-            <td class="font-mono">{{ formatTanggal(item.tanggal_klaim) }}</td>
-            <td class="font-mono">{{ formatTanggal(item.updated_at) }}</td>
-            <td>{{ item.petugas_nama }}</td>
-            <td>
-                <div class="flex gap-1">
-                  <Button
-                    v-if="item.status_klaim === 'draft' || item.status_klaim === 'pending'"
-                    icon="pi pi-calculator"
-                    severity="primary"
-                    text
-                    rounded
-                    @click="openScoreModal(item)"
-                    :disabled="claimsLoading"
-                    aria-label="Skoring klaim"
-                  />
-                  <span v-else class="text-secondary text-sm self-center">-</span>
-                </div>
-            </td>
+            <td class="font-mono">{{ formatTanggalWaktu(item.waktu) }}</td>
+            <td class="font-mono user-name-cell">{{ item.user?.nama || item.username || '-' }}</td>
+            <td><StatusBadge :status="item.aktivitas" type="activity" /></td>
+            <td>{{ item.tabel_terdampak }}</td>
+            <td class="font-mono">{{ item.data_id || '-' }}</td>
           </template>
         </ModernTable>
 
       </section>
-
-        <!-- Audit Trail Tab -->
-        <section v-if="activeTab === 'audit'" class="admin-section">
-          <div class="admin-section-heading">
-            <div>
-              <h2>Audit Trail</h2>
-              <p>Lacak aktivitas penting dan perubahan data di sistem.</p>
-            </div>
-            <span class="admin-count"><i class="pi pi-history" aria-hidden="true"></i>{{ auditTotal }} aktivitas</span>
-          </div>
-          <div class="admin-filter-bar">
-            <div class="admin-select-filter">
-              <i class="pi pi-user" aria-hidden="true"></i>
-              <Select
-                v-model="auditUserFilter"
-                :options="auditUserOptions"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Semua User"
-                class="admin-filter-select"
-                aria-label="Filter berdasarkan pengguna"
-                @change="resetAuditPage"
-              />
-            </div>
-            <div class="admin-select-filter">
-              <i class="pi pi-filter" aria-hidden="true"></i>
-              <Select
-                v-model="auditActivityFilter"
-                :options="auditActivityOptions"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Semua Aktivitas"
-                class="admin-filter-select"
-                aria-label="Filter berdasarkan aktivitas"
-                @change="resetAuditPage"
-              />
-            </div>
-            <DatePicker
-              v-model="auditDateFrom"
-              placeholder="Dari tanggal"
-              dateFormat="dd/mm/yy"
-              showIcon
-              class="admin-date-filter"
-              aria-label="Aktivitas sejak tanggal"
-            />
-            <DatePicker
-              v-model="auditDateTo"
-              placeholder="Sampai tanggal"
-              dateFormat="dd/mm/yy"
-              showIcon
-              class="admin-date-filter"
-              aria-label="Aktivitas sampai tanggal"
-            />
-          </div>
-
-          <ModernTable
-            :value="auditTrail"
-            :loading="auditLoading"
-            paginator
-            :rows="auditRows"
-            :first="(auditPage - 1) * auditRows"
-            :totalRecords="auditTotal"
-            :rowsPerPageOptions="[20, 50, 100]"
-            lazy
-            ariaLabel="Riwayat aktivitas sistem"
-            @page="onAuditPageChange"
-          >
-            <template #header>
-              <th scope="col">Waktu</th>
-              <th scope="col">User</th>
-              <th scope="col">Aktivitas</th>
-              <th scope="col">Tabel</th>
-              <th scope="col">Data ID</th>
-            </template>
-            <template #row="{ item }">
-              <td class="font-mono">{{ formatTanggalWaktu(item.waktu) }}</td>
-              <td class="font-mono user-name-cell">{{ item.username || '-' }}</td>
-              <td><StatusBadge :status="item.aktivitas" type="activity" /></td>
-              <td>{{ item.tabel_terdampak }}</td>
-              <td class="font-mono">{{ item.data_id || '-' }}</td>
-            </template>
-          </ModernTable>
-
-        </section>
-
-        <!-- Units Tab -->
-        <section v-if="activeTab === 'units'" class="admin-section">
-          <div class="admin-section-heading">
-            <div>
-              <h2>Manajemen Unit</h2>
-              <p>Kelola unit kerja yang tersedia untuk pengguna.</p>
-            </div>
-            <span class="admin-count"><i class="pi pi-building" aria-hidden="true"></i>{{ unitsTotal }} unit</span>
-          </div>
-
-          <ModernTable
-            :value="units"
-            :loading="unitsLoading"
-            paginator
-            :rows="unitRows"
-            :first="(unitPage - 1) * unitRows"
-            :totalRecords="unitsTotal"
-            :rowsPerPageOptions="[10, 20, 50]"
-            dataKey="id_unit"
-            ariaLabel="Daftar unit"
-            @page="onUnitPageChange"
-          >
-            <template #header>
-              <th scope="col">ID</th>
-              <th scope="col">Nama Unit</th>
-              <th scope="col">Aksi</th>
-            </template>
-            <template #row="{ item }">
-              <td class="font-mono">{{ item.id_unit }}</td>
-              <td class="user-name-cell">{{ item.nama_unit }}</td>
-              <td>
-                <div class="flex gap-1">
-                  <Button icon="pi pi-pencil" severity="secondary" text rounded @click="editUnit(item)" :disabled="unitsLoading" aria-label="Edit unit" />
-                  <Button icon="pi pi-trash" severity="danger" text rounded @click="confirmDeleteUnit(item)" :disabled="unitsLoading" aria-label="Hapus unit" />
-                </div>
-              </td>
-            </template>
-          </ModernTable>
-
-        </section>
-
-        <!-- Roles Tab (Read-only) -->
-        <section v-if="activeTab === 'roles'" class="admin-section">
-          <div class="admin-section-heading">
-            <div>
-              <h2>Manajemen Role</h2>
-              <p>Daftar role yang mengatur akses di dalam sistem.</p>
-            </div>
-            <span class="admin-count"><i class="pi pi-key" aria-hidden="true"></i>{{ roles.length }} role</span>
-          </div>
-          <p class="admin-info-note"><i class="pi pi-info-circle" aria-hidden="true"></i> Penugasan role dilakukan melalui halaman Manajemen Pengguna.</p>
-
-          <ModernTable
-            :value="roles"
-            :loading="rolesLoading"
-            dataKey="id_role"
-            ariaLabel="Daftar role"
-          >
-            <template #header>
-              <th scope="col">ID</th>
-              <th scope="col">Nama Role</th>
-              <th scope="col">Deskripsi</th>
-            </template>
-            <template #row="{ item }">
-              <td class="font-mono">{{ item.id_role }}</td>
-              <td class="user-name-cell">{{ item.nama_role }}</td>
-              <td class="description-cell">{{ item.deskripsi || '-' }}</td>
-            </template>
-          </ModernTable>
-        </section>
       </template>
 
-      <UserFormModal
-        :show="showUserModal"
-        :user="editingUser"
-        :roles="roles"
-        :units="units"
+      <FormModal
+        v-model:show="showUserModal"
+        :header="editingUser ? 'Edit Pengguna' : 'Tambah Pengguna'"
         :saving="userSaving"
         @update:show="showUserModal = $event"
-        @saved="saveUser"
-      />
+        @save="saveUser"
+      >
+        <div v-if="showUserModal" class="form-grid">
+          <div class="form-field">
+            <label for="username">Username <span class="required">*</span></label>
+            <InputText id="username" v-model="userForm.username" :disabled="!!editingUser" class="w-full" placeholder="Masukkan username" />
+          </div>
+          <div class="form-field">
+            <label for="password">Password <span class="required" v-if="!editingUser">*</span></label>
+            <InputText id="password" type="password" v-model="userForm.password" class="w-full" placeholder="Masukkan password" />
+          </div>
+          <div class="form-field">
+            <label for="nama">Nama Lengkap <span class="required">*</span></label>
+            <InputText id="nama" v-model="userForm.nama" class="w-full" placeholder="Masukkan nama lengkap" />
+          </div>
+          <div class="form-field">
+            <label for="role">Role <span class="required">*</span></label>
+            <Select id="role" v-model="userForm.role" :options="roleFilterOptions.filter(o => o.value)" optionLabel="label" optionValue="value" placeholder="Pilih role" class="w-full" />
+          </div>
+          <div class="form-field">
+            <label for="id_unit">Unit <span class="required">*</span></label>
+            <InputNumber id="id_unit" v-model="userForm.id_unit" :min="1" class="w-full" />
+          </div>
+          <div class="form-field full-width">
+            <label for="profesi">Profesi</label>
+            <InputText id="profesi" v-model="userForm.profesi" class="w-full" placeholder="Masukkan profesi" />
+          </div>
+          <div class="form-field">
+            <label for="spesialisasi">Spesialisasi</label>
+            <InputText id="spesialisasi" v-model="userForm.spesialisasi" class="w-full" placeholder="Masukkan spesialisasi" />
+          </div>
+          <div class="form-field">
+            <label for="no_str">No. STR</label>
+            <InputText id="no_str" v-model="userForm.no_str" class="w-full" placeholder="Masukkan no. STR" />
+          </div>
+        </div>
+      </FormModal>
 
-      <!-- Unit Form Modal -->
-      <UnitFormModal
-        :show="showUnitModal"
-        @update:show="showUnitModal = $event"
-        :unit="editingUnit"
-        @saved="saveUnit"
-      />
-
-      <!-- Delete Confirm Modal -->
       <DeleteConfirm
         :show="showDeleteConfirm"
         @update:show="showDeleteConfirm = $event"
@@ -420,537 +551,10 @@
         @confirm="executeDelete"
       />
 
-      <!-- Score Modal -->
-      <div v-if="selectedKlaim" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-        <div class="bg-surface rounded-lg shadow-xl max-w-lg w-full p-6">
-          <h3 class="text-lg font-semibold text-primary mb-4">Skoring Klaim #{{ selectedKlaim.id_klaim }}</h3>
-          <p class="text-sm text-secondary mb-4">Pasien: {{ selectedKlaim.pasien_nama }}</p>
-
-          <div class="mb-4">
-            <label class="block text-sm font-medium text-secondary mb-1">Status Baru</label>
-            <Select v-model="newStatus" :options="claimStatusOptions" optionLabel="label" optionValue="value" class="w-full" />
-          </div>
-
-          <div class="mb-4" v-if="newStatus === 'pending' || newStatus === 'ditolak'">
-            <label class="block text-sm font-medium text-secondary mb-1">Alasan (Wajib)</label>
-            <textarea v-model="alasan" rows="3" class="w-full px-3 py-2 border border-border rounded focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Masukkan alasan pending/ditolak"></textarea>
-          </div>
-
-          <div class="flex justify-end gap-3">
-            <Button label="Batal" severity="secondary" @click="closeScoreModal" />
-            <Button label="Simpan" @click="submitScore" :loading="scoreLoading" />
-          </div>
-        </div>
-      </div>
-
       <Toast />
     </div>
   </DefaultLayout>
 </template>
-
-<script setup>
-import { ref, onMounted, watch, computed } from 'vue'
-import { useToast } from 'primevue/usetoast'
-import { useAuthStore } from '../stores/auth'
-import { useAdminStore } from '../stores/adminStore'
-import client from '../api/client'
-
-import DefaultLayout from '../layouts/DefaultLayout.vue'
-import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
-import DatePicker from 'primevue/datepicker'
-import Button from 'primevue/button'
-import Toast from 'primevue/toast'
-
-import StatusBadge from '../components/StatusBadge.vue'
-import ModernTable from '../components/ModernTable.vue'
-import UserFormModal from '../components/UserFormModal.vue'
-import UnitFormModal from '../components/UnitFormModal.vue'
-import DeleteConfirm from '../components/DeleteConfirm.vue'
-import { formatRupiah, formatTanggal, formatTanggalSingkat, formatTanggalWaktu } from '../utils/format.js'
-
-const authStore = useAuthStore()
-const adminStore = useAdminStore()
-const toast = useToast()
-
-const tabs = [
-  { key: 'users', label: 'Pengguna' },
-  { key: 'claims', label: 'Klaim' },
-  { key: 'audit', label: 'Audit Trail' },
-  { key: 'units', label: 'Unit' },
-  { key: 'roles', label: 'Role' }
-]
-
-const activeTab = ref('users')
-const loading = ref(true)
-
-// Users
-const users = ref([])
-const usersTotal = ref(0)
-const usersLoading = ref(false)
-const userSearch = ref('')
-const userRoleFilter = ref(null)
-const roleFilterOptions = computed(() => [
-  { label: 'Semua Role', value: null },
-  ...roles.value.map(r => ({ label: formatRoleName(r.nama_role), value: r.nama_role }))
-])
-const roleNameOptions = computed(() => roles.value.map(r => ({
-  label: formatRoleName(r.nama_role),
-  value: r.nama_role
-})))
-const showUserModal = ref(false)
-const editingUser = ref(null)
-const userSaving = ref(false)
-const userPage = ref(1)
-const userRows = ref(10)
-let userSearchTimeout = null
-
-// Claims
-const claims = ref([])
-const claimsTotal = ref(0)
-const claimsLoading = ref(false)
-const claimStatusFilter = ref('')
-const claimSearch = ref('')
-const claimDateFrom = ref(null)
-const claimDateTo = ref(null)
-const claimStatusOptions = computed(() => [
-  { label: 'Semua Status', value: '' },
-  { label: 'Draft', value: 'draft' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Disetujui', value: 'disetujui' },
-  { label: 'Ditolak', value: 'ditolak' }
-])
-const selectedKlaim = ref(null)
-const newStatus = ref('pending')
-const alasan = ref('')
-const scoreLoading = ref(false)
-const claimPage = ref(1)
-const claimRows = ref(10)
-let claimSearchTimeout = null
-
-// Audit Trail
-const auditTrail = ref([])
-const auditTotal = ref(0)
-const auditLoading = ref(false)
-const auditUserFilter = ref(null)
-const auditActivityFilter = ref('')
-const auditDateFrom = ref(null)
-const auditDateTo = ref(null)
-const auditUserOptions = computed(() => [
-  { label: 'Semua User', value: null },
-  ...adminStore.users.map(u => ({ label: u.nama, value: u.id_user }))
-  ])
-const auditActivityOptions = [
-  { label: 'Semua Aktivitas', value: '' },
-  { label: 'INSERT', value: 'INSERT' },
-  { label: 'UPDATE', value: 'UPDATE' },
-  { label: 'DELETE', value: 'DELETE' },
-  { label: 'LOGIN', value: 'LOGIN' },
-  { label: 'LOGOUT', value: 'LOGOUT' }
-]
-const auditPage = ref(1)
-const auditRows = ref(20)
-
-// Units
-const units = ref([])
-const unitsTotal = ref(0)
-const unitsLoading = ref(false)
-const showUnitModal = ref(false)
-const editingUnit = ref(null)
-const unitPage = ref(1)
-const unitRows = ref(10)
-
-// Roles
-const roles = ref([])
-const rolesLoading = ref(false)
-
-// Delete Confirm
-const showDeleteConfirm = ref(false)
-const deleteConfirmTitle = ref('Konfirmasi Hapus')
-const deleteConfirmMessage = ref('')
-const deleteTarget = ref(null)
-const deleteType = ref('')
-
-// Watch activeTab to fetch data
-watch(activeTab, async (newTab) => {
-  switch (newTab) {
-    case 'users':
-      if (users.value.length === 0) await fetchUsers()
-      break
-    case 'claims':
-      if (claims.value.length === 0) await fetchClaims()
-      break
-    case 'audit':
-      if (auditTrail.value.length === 0) await fetchAuditTrail()
-      break
-    case 'units':
-      if (units.value.length === 0) await fetchUnits()
-      break
-    case 'roles':
-      if (roles.value.length === 0) await fetchRoles()
-      break
-  }
-})
-
-watch([claimDateFrom, claimDateTo], resetClaimPage)
-watch([auditDateFrom, auditDateTo], resetAuditPage)
-
-// Initial load
-onMounted(async () => {
-  await Promise.all([fetchRoles(), fetchUnits()])
-  await fetchUsers()
-  loading.value = false
-})
-
-// ============ Users ============
-async function fetchUsers() {
-  usersLoading.value = true
-  try {
-    const params = { page: userPage.value, limit: userRows.value }
-    if (userSearch.value) params.search = userSearch.value
-    if (userRoleFilter.value) params.role = userRoleFilter.value
-    await adminStore.fetchUsers(params)
-    users.value = adminStore.users
-    usersTotal.value = adminStore.usersTotal
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal memuat data pengguna', life: 3000 })
-  } finally {
-    usersLoading.value = false
-  }
-}
-
-function onUserRoleChange(user) {
-  // Inline role reassignment persists through the same user update endpoint
-  const role = roles.value.find(r => r.nama_role === user.role)
-  if (!role || role.id_role === user.id_role) return
-
-  const payload = {
-    nama: user.nama,
-    profesi: user.profesi,
-    spesialisasi: user.spesialisasi || '',
-    no_str: user.no_str,
-    id_role: role.id_role,
-    id_unit: user.id_unit
-  }
-
-  adminStore.updateUser(user.id_user, payload)
-    .then(result => {
-      if (!result.success) {
-        toast.add({ severity: 'error', summary: 'Error', detail: result.message || 'Gagal mengubah role', life: 3000 })
-      } else {
-        toast.add({ severity: 'success', summary: 'Sukses', detail: `Role diubah menjadi ${user.role}`, life: 3000 })
-      }
-      fetchUsers()
-    })
-    .catch(() => {
-      toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal mengubah role', life: 3000 })
-      fetchUsers()
-    })
-}
-
-function debouncedFetchUsers() {
-  clearTimeout(userSearchTimeout)
-  userSearchTimeout = setTimeout(resetUserPage, 300)
-}
-
-function onUserPageChange(event) {
-  userPage.value = event.page + 1
-  userRows.value = event.rows
-  fetchUsers()
-}
-
-function resetUserPage() {
-  userPage.value = 1
-  fetchUsers()
-}
-
-function openUserModal() {
-  revealUserForm(null)
-}
-
-function editUser(user) {
-  revealUserForm(user)
-}
-
-function revealUserForm(user) {
-  editingUser.value = user
-  showUserModal.value = true
-}
-
-async function saveUser(payload) {
-  userSaving.value = true
-  try {
-    let result
-    if (editingUser.value) {
-      result = await adminStore.updateUser(editingUser.value.id_user, payload)
-    } else {
-      result = await adminStore.createUser(payload)
-    }
-    if (result.success) {
-      toast.add({ severity: 'success', summary: 'Sukses', detail: editingUser.value ? 'Pengguna diperbarui' : 'Pengguna ditambahkan', life: 3000 })
-      showUserModal.value = false
-      await fetchUsers()
-    } else {
-      toast.add({ severity: 'error', summary: 'Error', detail: result.message || 'Gagal menyimpan pengguna', life: 3000 })
-    }
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal menyimpan pengguna', life: 3000 })
-  } finally {
-    userSaving.value = false
-  }
-}
-
-function confirmDeleteUser(user) {
-  deleteTarget.value = user
-  deleteType.value = 'user'
-  deleteConfirmTitle.value = 'Hapus Pengguna'
-  deleteConfirmMessage.value = `Apakah Anda yakin ingin menghapus pengguna "${user.nama}" (${user.username})? Data akan di-soft delete.`
-  showDeleteConfirm.value = true
-}
-
-// ============ Claims ============
-async function fetchClaims() {
-  claimsLoading.value = true
-  try {
-    const params = { page: claimPage.value, limit: claimRows.value }
-    if (claimStatusFilter.value) params.status = claimStatusFilter.value
-    if (claimSearch.value) params.search = claimSearch.value
-    if (claimDateFrom.value) params.dari = formatDateForApi(claimDateFrom.value)
-    if (claimDateTo.value) params.sampai = formatDateForApi(claimDateTo.value)
-    await adminStore.fetchClaims(params)
-    claims.value = adminStore.claims
-    claimsTotal.value = adminStore.claimsTotal
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal memuat data klaim', life: 3000 })
-  } finally {
-    claimsLoading.value = false
-  }
-}
-
-function debouncedFetchClaims() {
-  clearTimeout(claimSearchTimeout)
-  claimSearchTimeout = setTimeout(resetClaimPage, 300)
-}
-
-function onClaimPageChange(event) {
-  claimPage.value = event.page + 1
-  claimRows.value = event.rows
-  fetchClaims()
-}
-
-function resetClaimPage() {
-  claimPage.value = 1
-  fetchClaims()
-}
-
-function openScoreModal(klaim) {
-  selectedKlaim.value = klaim
-  newStatus.value = 'pending'
-  alasan.value = ''
-}
-
-function closeScoreModal() {
-  selectedKlaim.value = null
-  newStatus.value = 'pending'
-  alasan.value = ''
-}
-
-async function submitScore() {
-  if (!selectedKlaim.value) return
-  if ((newStatus.value === 'pending' || newStatus.value === 'ditolak') && !alasan.value.trim()) {
-    toast.add({ severity: 'warn', summary: 'Validasi', detail: 'Alasan wajib diisi untuk status pending atau ditolak', life: 3000 })
-    return
-  }
-
-  scoreLoading.value = true
-  try {
-    const result = await adminStore.updateClaimStatus(selectedKlaim.value.id_klaim, {
-      status_klaim: newStatus.value,
-      alasan_pending_tolak: alasan.value.trim() || null
-    })
-    if (result.success) {
-      toast.add({ severity: 'success', summary: 'Sukses', detail: 'Status klaim diperbarui', life: 3000 })
-      closeScoreModal()
-      await fetchClaims()
-    } else {
-      toast.add({ severity: 'error', summary: 'Error', detail: result.message || 'Gagal memperbarui status', life: 3000 })
-    }
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal memperbarui status', life: 3000 })
-  } finally {
-    scoreLoading.value = false
-  }
-}
-
-async function exportClaimsCSV() {
-  try {
-    const res = await client.get('/admin/submissions/export', {
-      params: {
-        status: claimStatusFilter.value,
-        dari: claimDateFrom.value ? formatDateForApi(claimDateFrom.value) : null,
-        sampai: claimDateTo.value ? formatDateForApi(claimDateTo.value) : null,
-        search: claimSearch.value
-      },
-      responseType: 'blob'
-    })
-    const url = window.URL.createObjectURL(new Blob([res.data]))
-    const link = document.createElement('a')
-    link.href = url
-    link.setAttribute('download', `klaim_export_${new Date().toISOString().split('T')[0]}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal mengekspor data', life: 3000 })
-  }
-}
-
-// ============ Audit Trail ============
-async function fetchAuditTrail() {
-  auditLoading.value = true
-  try {
-    const params = { page: auditPage.value, limit: auditRows.value }
-    if (auditUserFilter.value) params.user_id = auditUserFilter.value
-    if (auditActivityFilter.value) params.aktivitas = auditActivityFilter.value
-    if (auditDateFrom.value) params.dari = formatDateForApi(auditDateFrom.value)
-    if (auditDateTo.value) params.sampai = formatDateForApi(auditDateTo.value)
-    await adminStore.fetchAuditTrail(params)
-    auditTrail.value = adminStore.auditTrail
-    auditTotal.value = adminStore.auditTotal
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal memuat audit trail', life: 3000 })
-  } finally {
-    auditLoading.value = false
-  }
-}
-
-function onAuditPageChange(event) {
-  auditPage.value = event.page + 1
-  auditRows.value = event.rows
-  fetchAuditTrail()
-}
-
-function resetAuditPage() {
-  auditPage.value = 1
-  fetchAuditTrail()
-}
-
-// ============ Units ============
-async function fetchUnits() {
-  unitsLoading.value = true
-  try {
-    await adminStore.fetchUnits()
-    units.value = adminStore.units
-    unitsTotal.value = adminStore.units.length
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal memuat data unit', life: 3000 })
-  } finally {
-    unitsLoading.value = false
-  }
-}
-
-function onUnitPageChange(event) {
-  unitPage.value = event.page + 1
-  unitRows.value = event.rows
-}
-
-function openUnitModal() {
-  editingUnit.value = null
-  showUnitModal.value = true
-}
-
-function editUnit(unit) {
-  editingUnit.value = unit
-  showUnitModal.value = true
-}
-
-async function saveUnit(payload) {
-  try {
-    let result
-    if (editingUnit.value) {
-      result = await adminStore.updateUnit(editingUnit.value.id_unit, payload)
-    } else {
-      result = await adminStore.createUnit(payload)
-    }
-    if (result.success) {
-      toast.add({ severity: 'success', summary: 'Sukses', detail: editingUnit.value ? 'Unit diperbarui' : 'Unit ditambahkan', life: 3000 })
-      await fetchUnits()
-    } else {
-      toast.add({ severity: 'error', summary: 'Error', detail: result.message || 'Gagal menyimpan unit', life: 3000 })
-    }
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal menyimpan unit', life: 3000 })
-  }
-}
-
-function confirmDeleteUnit(unit) {
-  deleteTarget.value = unit
-  deleteType.value = 'unit'
-  deleteConfirmTitle.value = 'Hapus Unit'
-  deleteConfirmMessage.value = `Apakah Anda yakin ingin menghapus unit "${unit.nama_unit}"?`
-  showDeleteConfirm.value = true
-}
-
-// ============ Roles ============
-async function fetchRoles() {
-  rolesLoading.value = true
-  try {
-    await adminStore.fetchRoles()
-    roles.value = adminStore.roles
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal memuat data role', life: 3000 })
-  } finally {
-    rolesLoading.value = false
-  }
-}
-
-// ============ Delete Execute ============
-async function executeDelete() {
-  try {
-    let result
-    if (deleteType.value === 'user') {
-      result = await adminStore.deleteUser(deleteTarget.value.id_user)
-    } else if (deleteType.value === 'unit') {
-      result = await adminStore.deleteUnit(deleteTarget.value.id_unit)
-    }
-    if (result.success) {
-      toast.add({ severity: 'success', summary: 'Sukses', detail: 'Data dihapus', life: 3000 })
-      if (deleteType.value === 'user') await fetchUsers()
-      if (deleteType.value === 'unit') await fetchUnits()
-    } else {
-      toast.add({ severity: 'error', summary: 'Error', detail: result.message || 'Gagal menghapus', life: 3000 })
-    }
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal menghapus', life: 3000 })
-  }
-  showDeleteConfirm.value = false
-  deleteTarget.value = null
-  deleteType.value = ''
-}
-
-// ============ Helpers ============
-
-
-
-
-function formatDateForApi(date) {
-  if (!date) return ''
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-function formatRoleName(role) {
-  const acronyms = { ti: 'TI', rm: 'RM', cbgs: 'CBGs' }
-  return role
-    .replace(/[_-]+/g, ' ')
-    .split(' ')
-    .filter(Boolean)
-    .map(word => acronyms[word.toLowerCase()] || `${word[0].toUpperCase()}${word.slice(1).toLowerCase()}`)
-    .join(' ')
-}
-</script>
 
 <style scoped>
 .admin-page {
@@ -1208,6 +812,7 @@ function formatRoleName(role) {
   border: 0;
   background: transparent;
   box-shadow: none;
+  font-size: var(--text-sm);
 }
 
 .admin-select-filter {

@@ -1,33 +1,35 @@
+<script setup lang="ts">
+import { defineEmits, defineProps } from 'vue'
+
+const props = defineProps<{
+  show: boolean
+  title: string
+  message: string
+  target: unknown
+  type: 'user' | 'unit' | 'claim' | 'dokter'
+}>
+
+const emit = defineEmits<{
+  'update:show': (show: boolean) => void
+  confirm: () => void
+}>
+
+const emitUpdateShow = (show: boolean) => emit('update:show', show)
+const emitConfirm = () => emit('confirm')
+
+const close = () => emitUpdateShow(false)
+const executeDelete = () => {
+  emitConfirm()
+  emitUpdateShow(false)
+}
+</script>
+
 <template>
-  <Dialog v-model:visible="visible" modal :header="title" :style="{ width: '28rem' }">
-    <p class="text-sm" style="color: var(--color-text-secondary)">{{ message }}</p>
+  <Dialog v-model:visible="show" :header="title" :modal="true" :style="{ width: '30rem' }">
+    <p>{{ message }}</p>
     <template #footer>
-      <Button label="Batal" severity="secondary" text @click="visible = false" class="text-sm" />
-      <Button label="Hapus" @click="confirm" class="text-sm" :style="{ backgroundColor: '#B54245' }" />
+      <Button label="Batal" severity="secondary" @click="close" />
+      <Button label="Hapus" severity="danger" @click="executeDelete" />
     </template>
   </Dialog>
 </template>
-
-<script setup>
-import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
-import Button from 'primevue/button'
-
-const props = defineProps({
-  show: { type: Boolean, default: false },
-  title: { type: String, default: 'Konfirmasi Hapus' },
-  message: { type: String, default: 'Apakah Anda yakin ingin menghapus data ini?' }
-})
-
-const emit = defineEmits(['update:show', 'confirm'])
-
-const visible = ref(props.show)
-
-watch(() => props.show, (val) => { visible.value = val })
-watch(visible, (val) => { emit('update:show', val) })
-
-function confirm() {
-  emit('confirm')
-  visible.value = false
-}
-</script>

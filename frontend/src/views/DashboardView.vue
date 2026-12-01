@@ -219,38 +219,25 @@
   </DefaultLayout>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { Chart, registerables } from 'chart.js'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import ModernTable from '../components/ModernTable.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { useAuthStore } from '../stores/auth'
-import client from '../api/client'
-import { formatRupiah } from '../utils/format.js'
+import { useDashboard } from '../composables/useDashboard'
+import { formatRupiah } from '../utils/format'
 
 Chart.register(...registerables)
 
 const authStore = useAuthStore()
+const { stats, loading, recentClaims, claimsLoading, fetchStats, fetchRecentClaims } = useDashboard()
 
-const stats = ref({
-  total_pasien: 0,
-  total_klaim: 0,
-  klaim_pending: 0,
-  klaim_disetujui: 0,
-  klaim_ditolak: 0,
-  klaim_draft: 0,
-  total_nominal_disetujui: 0,
-  top_diagnosis: []
-})
-
-const recentClaims = ref([])
-const claimsLoading = ref(false)
-
-const diagnosisChart = ref(null)
-const statusChart = ref(null)
-let diagnosisChartInstance = null
-let statusChartInstance = null
+const diagnosisChart = ref<HTMLCanvasElement | null>(null)
+const statusChart = ref<HTMLCanvasElement | null>(null)
+let diagnosisChartInstance: Chart | null = null
+let statusChartInstance: Chart | null = null
 
 const roleLabels = {
   admin_ti: 'Administrator TI',
@@ -299,17 +286,14 @@ const greeting = (() => {
   return 'Selamat malam'
 })()
 
-async function fetchStats() {
+async function loadDashboardData() {
   try {
-    const res = await client.get('/dashboard/stats')
-    if (res.data.success) {
-      stats.value = res.data.data
-      await nextTick()
-      renderCharts()
-      fetchRecentClaims()
-    }
+    await fetchStats()
+    await nextTick()
+    renderCharts()
+    await fetchRecentClaims()
   } catch (e) {
-    console.error('Failed to fetch dashboard stats:', e)
+    console.error('Failed to fetch dashboard data:', e)
   }
 }
 
@@ -326,6 +310,8 @@ function renderDiagnosisChart() {
   }
 
   const ctx = diagnosisChart.value.getContext('2d')
+  if (!ctx) return
+
   const labels = stats.value.top_diagnosis.map(d => d.kode_icd10)
   const totalData = stats.value.top_diagnosis.map(d => d.jumlah)
 
@@ -375,6 +361,8 @@ function renderStatusChart() {
   }
 
   const ctx = statusChart.value.getContext('2d')
+  if (!ctx) return
+
   statusChartInstance = new Chart(ctx, {
     type: 'pie',
     data: {
@@ -422,26 +410,12 @@ function renderStatusChart() {
   })
 }
 
-async function fetchRecentClaims() {
-  claimsLoading.value = true
-  try {
-    const res = await client.get('/klaim', { params: { page: 1, limit: 5 } })
-    if (res.data.success) {
-      recentClaims.value = res.data.data.items || []
-    }
-  } catch (e) {
-    console.error('Failed to fetch recent claims:', e)
-  } finally {
-    claimsLoading.value = false
-  }
-}
-
 function formatNumber(value) {
   return new Intl.NumberFormat('id-ID').format(value)
 }
 
 onMounted(() => {
-  fetchStats()
+  loadDashboardData()
 })
 </script>
 

@@ -21,7 +21,7 @@
       </div>
 
       <ModernTable
-        :value="pasienList"
+        :value="rows"
         :loading="loading"
         paginator
         lazy
@@ -52,7 +52,7 @@
           <td>
             <div class="flex gap-1">
               <Button icon="pi pi-pencil" severity="secondary" text rounded @click="openModal(item)" aria-label="Edit pasien" />
-              <Button icon="pi pi-trash" severity="danger" text rounded @click="confirmDelete(item)" aria-label="Hapus pasien" />
+              <Button v-if="canDelete" icon="pi pi-trash" severity="danger" text rounded @click="confirmDelete(item)" aria-label="Hapus pasien" />
             </div>
           </td>
         </template>
@@ -64,7 +64,7 @@
           <div class="form-grid">
             <div class="form-field">
               <label for="nik">NIK <span class="required">*</span></label>
-              <InputText id="nik" v-model="form.nik" maxlength="16" class="w-full" />
+              <InputText id="nik" v-model="form.nik" maxlength="16" class="w-full" :disabled="!!editing" />
               <small v-if="errors.nik" class="field-error">{{ errors.nik }}</small>
             </div>
             <div class="form-field">
@@ -116,10 +116,9 @@
   </DefaultLayout>
 </template>
 
-<script setup>
-import { computed, ref } from 'vue'
+<script setup lang="ts">
+import { computed, ref, onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import client from '../api/client'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import ModernTable from '../components/ModernTable.vue'
 import DeleteConfirm from '../components/DeleteConfirm.vue'
@@ -129,33 +128,32 @@ import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import DatePicker from 'primevue/datepicker'
 import Select from 'primevue/select'
-import { validatePasienForm } from '../utils/pasienValidation'
 import Toast from 'primevue/toast'
-import { formatTanggalSingkat } from '../utils/format.js'
+import { validatePasienForm } from '../utils/pasienValidation'
+import { formatTanggalSingkat, formatDateForAPI } from '../utils/format'
+import { usePasien } from '../composables/usePasien'
+import { useAuthStore } from '../stores/auth'
+import type { Pasien } from '../api/types'
 
 const toast = useToast()
+const authStore = useAuthStore()
+const { rows, loading, total, page, limit, search, fetchPasien, createPasien, updatePasien, deletePasien } = usePasien()
 
-const pasienList = ref([])
-const loading = ref(false)
-const page = ref(1)
-const limit = ref(10)
-const total = ref(0)
-const search = ref('')
-let searchTimeout = null
+let searchTimeout: ReturnType<typeof setTimeout> | null = null
 
 const showModal = ref(false)
-const editing = ref(null)
+const editing = ref<Pasien | null>(null)
 const saving = ref(false)
 const form = ref({
   nik: '',
   nama: '',
-  tanggal_lahir: null,
+  tanggal_lahir: null as Date | null,
   jenis_kelamin: '',
   alamat: '',
   no_bpjs: '',
   no_hp: ''
 })
-const errors = ref({})
+const errors = ref<Record<string, string>>({})
 
 const jenisKelaminOptions = [
   { label: 'Laki-laki', value: 'L' },
@@ -163,43 +161,30 @@ const jenisKelaminOptions = [
 ]
 
 const showDeleteConfirm = ref(false)
-const deleteTarget = ref(null)
+const deleteTarget = ref<Pasien | null>(null)
 const deleteConfirmMessage = computed(() =>
-  `Apakah Anda yakin ingin menghapus pasien "${deleteTarget.value?.nama}" (NIK: ${deleteTarget.value?.nik})?`,
+  deleteTarget.value
+    ? `Apakah Anda yakin ingin menghapus pasien "${deleteTarget.value.nama}" (NIK: ${deleteTarget.value.nik})?`
+    : ''
 )
 
-async function fetchPasien() {
-  loading.value = true
-  try {
-    const params = { page: page.value, limit: limit.value }
-    if (search.value) params.search = search.value
-    const res = await client.get('/pasien', { params })
-    if (res.data.success) {
-      pasienList.value = res.data.data.items || []
-      total.value = res.data.data.total || 0
-    }
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Gagal memuat data pasien', life: 3000 })
-  } finally {
-    loading.value = false
-  }
-}
+const canDelete = computed(() => authStore.can(['admin_ti']))
 
 function debouncedSearch() {
-  clearTimeout(searchTimeout)
+  if (searchTimeout) clearTimeout(searchTimeout)
   searchTimeout = setTimeout(() => {
     page.value = 1
     fetchPasien()
   }, 300)
 }
 
-function onPageChange(event) {
+function onPageChange(event: { page: number; rows: number }) {
   page.value = event.page + 1
   limit.value = event.rows
   fetchPasien()
 }
 
-function openModal(item) {
+function openModal(item: Pasien | null) {
   editing.value = item
   errors.value = {}
   if (item) {
@@ -237,55 +222,56 @@ async function save() {
   saving.value = true
   try {
     const payload = {
-      ...form.value,
-      tanggal_lahir: formatDateForAPI(form.value.tanggal_lahir)
+      nik: form.value.nik,
+      nama: form.value.nama,
+      tanggal_lahir: formatDateForAPI(form.value.tanggal_lahir),
+      jenis_kelamin: form.value.jenis_kelamin as 'L' | 'P',
+      alamat: form.value.alamat,
+      no_bpjs: form.value.no_bpjs || null,
+      no_hp: form.value.no_hp || null
     }
-    const res = editing.value
-      ? await client.put(`/pasien/${editing.value.id_pasien}`, payload)
-      : await client.post('/pasien', payload)
-    if (res.data.success) {
-      toast.add({ severity: 'success', summary: 'Sukses', detail: editing.value ? 'Pasien diperbarui' : 'Pasien ditambahkan', life: 3000 })
-      showModal.value = false
-      await fetchPasien()
+
+    if (editing.value) {
+      await updatePasien(editing.value.id_pasien, payload)
+      toast.add({ severity: 'success', summary: 'Sukses', detail: 'Pasien diperbarui', life: 3000 })
     } else {
-      toast.add({ severity: 'error', summary: 'Error', detail: res.data.message || 'Gagal menyimpan', life: 3000 })
+      await createPasien(payload)
+      toast.add({ severity: 'success', summary: 'Sukses', detail: 'Pasien ditambahkan', life: 3000 })
     }
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: e.response?.data?.message || 'Gagal menyimpan', life: 3000 })
+
+    showModal.value = false
+    await fetchPasien()
+  } catch (e: unknown) {
+    const errorMessage = e instanceof Error ? e.message : 'Gagal menyimpan'
+    toast.add({ severity: 'error', summary: 'Error', detail: errorMessage, life: 3000 })
   } finally {
     saving.value = false
   }
 }
 
-function confirmDelete(item) {
+function confirmDelete(item: Pasien) {
   deleteTarget.value = item
   showDeleteConfirm.value = true
 }
 
 async function executeDelete() {
+  if (!deleteTarget.value) return
   try {
-    const res = await client.delete(`/pasien/${deleteTarget.value.id_pasien}`)
-    if (res.data.success) {
-      toast.add({ severity: 'success', summary: 'Sukses', detail: 'Pasien dihapus', life: 3000 })
-      await fetchPasien()
-    } else {
-      toast.add({ severity: 'error', summary: 'Error', detail: res.data.message || 'Gagal menghapus', life: 3000 })
-    }
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Error', detail: e.response?.data?.message || 'Gagal menghapus', life: 3000 })
+    await deletePasien(deleteTarget.value.id_pasien)
+    toast.add({ severity: 'success', summary: 'Sukses', detail: 'Pasien dihapus', life: 3000 })
+    await fetchPasien()
+  } catch (e: unknown) {
+    const errorMessage = e instanceof Error ? e.message : 'Gagal menghapus'
+    toast.add({ severity: 'error', summary: 'Error', detail: errorMessage, life: 3000 })
+  } finally {
+    showDeleteConfirm.value = false
   }
-  showDeleteConfirm.value = false
 }
 
-function formatDateForAPI(date) {
-  if (!date) return ''
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
+onMounted(() => {
+  fetchPasien()
+})
 
-fetchPasien()
 </script>
 
 <style scoped>

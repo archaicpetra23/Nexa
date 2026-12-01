@@ -1,208 +1,78 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
+import { useAppStore } from '../stores/app'
+import Button from 'primevue/button'
+
+const auth = useAuthStore()
+const router = useRouter()
+const appStore = useAppStore()
+
+const allNav = [
+  { id: 'dashboard', label: 'Dashboard', icon: 'pi-th-large' },
+  { id: 'admin', label: 'Admin Panel', icon: 'pi-shield' },
+  { id: 'pasien', label: 'Data Pasien', icon: 'pi-users' },
+  { id: 'rekam-medis', label: 'Rekam Medis', icon: 'pi-file' },
+  { id: 'klaim', label: 'Klaim Casemix', icon: 'pi-credit-card' },
+  { id: 'laporan', label: 'Laporan & Analitik', icon: 'pi-chart-line' },
+]
+const nav = computed(() => allNav.filter((item) => item.id !== 'admin' || auth.isAdmin))
+
+async function logout() {
+  await auth.logout()
+  appStore.menuOpen = false
+  router.push('/login')
+}
+</script>
+
 <template>
-  <div :class="['app-shell', { 'is-sidebar-hidden': !sidebarVisible, 'is-admin-page': route.name === 'admin' }]">
-    <Sidebar
-      :mobile-open="mobileSidebarOpen"
-      :desktop-hidden="!sidebarVisible"
-      @close="mobileSidebarOpen = false"
-    />
+  <div class="app-shell min-h-screen">
+    <button v-if="appStore.menuOpen" class="fixed inset-0 z-30 bg-slate-950/30 lg:hidden" aria-label="Tutup menu" @click="appStore.menuOpen = false" />
+    <aside class="sidebar" :class="appStore.menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
+      <div class="flex h-20 items-center justify-between px-6">
+        <button class="flex items-center gap-3" @click="appStore.navigate('dashboard')">
+          <span class="logo-box"><i class="pi pi-heart-fill" /></span>
+          <span class="text-xl font-semibold tracking-[-0.02em] text-white">Nexa</span>
+        </button>
+        <Button icon="pi pi-times" text rounded class="lg:hidden" aria-label="Tutup menu" @click="appStore.menuOpen = false" />
+      </div>
+      <nav class="flex-1 px-3 pt-4">
+        <p class="nav-label">MENU UTAMA</p>
+        <div class="mt-2 space-y-1">
+          <button v-for="item in nav" :key="item.id" class="nav-item" :class="{ active: appStore.activePage === item.id }" @click="appStore.navigate(item.id)">
+            <i class="pi" :class="item.icon" /><span>{{ item.label }}</span>
+          </button>
+        </div>
+        <p class="nav-label mt-8">SISTEM</p>
+        <button class="nav-item mt-2" :class="{ active: appStore.activePage === 'settings' }" @click="appStore.navigate('settings')">
+          <i class="pi pi-cog" /><span>Pengaturan</span>
+        </button>
+      </nav>
+      <div class="secure-card"><i class="pi pi-shield" /><div><strong>Akses terlindungi</strong><span>Sesi terenkripsi & tercatat</span></div></div>
+      <div class="sidebar-user">
+        <div class="flex items-center gap-3 px-2">
+          <div class="avatar">{{ auth.initials }}</div>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-semibold text-slate-800">{{ auth.user?.nama_lengkap }}</p><p class="truncate text-xs text-slate-500">{{ auth.roleLabel }}</p></div>
+          <Button icon="pi pi-sign-out" text rounded aria-label="Keluar" @click="logout" />
+        </div>
+      </div>
+    </aside>
 
-    <button
-      v-if="mobileSidebarOpen"
-      class="mobile-backdrop"
-      type="button"
-      aria-label="Tutup menu navigasi"
-      @click="mobileSidebarOpen = false"
-    ></button>
-
-    <div class="app-main-column">
-      <Topbar :sidebar-expanded="sidebarExpanded" :is-mobile="isMobile" @toggle-sidebar="toggleSidebar" />
+    <div class="lg:pl-[224px]">
+      <header class="topbar">
+        <Button icon="pi pi-bars" text rounded class="lg:hidden" aria-label="Buka menu" @click="appStore.menuOpen = true" />
+        <div class="breadcrumb"><span>Nexa</span><i class="pi pi-angle-right" /><strong>{{ appStore.activePage === 'dashboard' ? 'Dashboard' : appStore.activePage }}</strong></div>
+        <div class="ml-auto flex items-center gap-2">
+          <Button icon="pi pi-bell" text rounded aria-label="Notifikasi" />
+          <span class="hidden h-7 w-px bg-slate-200 sm:block" />
+          <div class="hidden items-center gap-3 sm:flex"><div class="avatar small">{{ auth.initials }}</div><div><p class="text-[13px] font-semibold leading-tight text-slate-800">{{ auth.user?.nama_lengkap }}</p><p class="text-[11px] text-slate-500">{{ auth.roleLabel }}</p></div></div>
+        </div>
+      </header>
 
       <main class="app-content">
-        <div class="app-content-inner">
-          <slot />
-        </div>
+        <RouterView />
       </main>
-
-      <footer class="app-footer">
-        <span>Nexa Casemix Management System</span>
-        <span class="app-footer-secure">
-          <i class="pi pi-lock" aria-hidden="true"></i> Akses aman &amp; berbasis peran
-        </span>
-      </footer>
     </div>
   </div>
 </template>
-
-<script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import Sidebar from '../components/Sidebar.vue'
-import Topbar from '../components/Topbar.vue'
-
-const sidebarVisible = ref(true)
-const mobileSidebarOpen = ref(false)
-const isMobile = ref(false)
-const route = useRoute()
-let mobileQuery
-
-const sidebarExpanded = computed(() => isMobile.value ? mobileSidebarOpen.value : sidebarVisible.value)
-
-function updateViewport() {
-  isMobile.value = mobileQuery.matches
-  mobileSidebarOpen.value = false
-}
-
-function toggleSidebar() {
-  if (isMobile.value) {
-    mobileSidebarOpen.value = !mobileSidebarOpen.value
-    return
-  }
-
-  sidebarVisible.value = !sidebarVisible.value
-}
-
-onMounted(() => {
-  mobileQuery = window.matchMedia('(max-width: 767px)')
-  updateViewport()
-  mobileQuery.addEventListener('change', updateViewport)
-})
-
-onUnmounted(() => {
-  mobileQuery?.removeEventListener('change', updateViewport)
-})
-
-watch(() => route.path, () => {
-  mobileSidebarOpen.value = false
-})
-</script>
-
-<style scoped>
-.app-shell {
-  display: flex;
-  min-height: 100vh;
-  align-items: stretch;
-  background: var(--color-bg-base);
-}
-
-.app-shell.is-admin-page {
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.app-main-column {
-  display: flex;
-  min-width: 0;
-  min-height: 100vh;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-
-.is-admin-page .app-main-column {
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.app-content {
-  flex: 1 1 auto;
-  width: 100%;
-}
-
-.is-admin-page .app-content {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.app-content-inner {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 30px 30px 40px;
-}
-
-.is-admin-page .app-content-inner {
-  height: 100%;
-  overflow: hidden;
-  padding-top: 16px;
-  padding-bottom: 16px;
-}
-
-.app-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0 30px;
-  padding: 15px 0 19px;
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-  font-size: var(--text-2xs);
-}
-
-.is-admin-page .app-footer {
-  flex: 0 0 auto;
-  margin-top: 0;
-  padding-top: 10px;
-  padding-bottom: 12px;
-}
-
-.app-footer-secure {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.app-footer i {
-  color: var(--color-primary);
-}
-
-.mobile-backdrop {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .app-content-inner {
-    padding: 24px 20px 32px;
-  }
-
-  .app-footer {
-    margin: 0 20px;
-  }
-
-  .is-admin-page .app-content-inner {
-    padding-top: 14px;
-    padding-bottom: 14px;
-  }
-}
-
-@media (max-width: 767px) {
-  .mobile-backdrop {
-    position: fixed;
-    z-index: 20;
-    inset: 0;
-    display: block;
-    border: 0;
-    background: rgb(15 39 64 / 34%);
-  }
-
-  .app-content-inner {
-    padding: 20px 16px 28px;
-  }
-
-  .app-footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 0 16px;
-    padding-bottom: 16px;
-  }
-
-  .is-admin-page .app-footer {
-    gap: 4px;
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-}
-</style>

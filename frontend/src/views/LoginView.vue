@@ -1,345 +1,142 @@
-<template>
-  <AuthLayout>
-    <section class="login-card">
-      <div class="login-card-heading">
-        <span class="login-card-icon"><i class="pi pi-sign-in" aria-hidden="true"></i></span>
-        <span class="login-card-kicker">SELAMAT DATANG KEMBALI</span>
-      </div>
-      <h2>Masuk ke Nexa</h2>
-      <p class="login-intro">Gunakan akun staf rumah sakit untuk melanjutkan.</p>
-
-      <form class="login-form" @submit.prevent="handleLogin" novalidate>
-        <div class="form-field">
-          <label for="username">Username</label>
-          <div :class="['input-wrap', { 'input-wrap-error': usernameError }]">
-            <i class="pi pi-user input-icon" aria-hidden="true"></i>
-            <input
-              id="username"
-              v-model="username"
-              type="text"
-              placeholder="Masukkan username"
-              autocomplete="username"
-              :aria-invalid="Boolean(usernameError)"
-              :aria-describedby="usernameError ? 'username-error' : undefined"
-              autofocus
-            />
-          </div>
-          <p v-if="usernameError" id="username-error" class="field-error">{{ usernameError }}</p>
-        </div>
-
-        <div class="form-field">
-          <label for="password">Password</label>
-          <div :class="['input-wrap', { 'input-wrap-error': passwordError }]">
-            <i class="pi pi-lock input-icon" aria-hidden="true"></i>
-            <input
-              id="password"
-              v-model="password"
-              :type="showPassword ? 'text' : 'password'"
-              placeholder="Masukkan password"
-              autocomplete="current-password"
-              :aria-invalid="Boolean(passwordError)"
-              :aria-describedby="passwordError ? 'password-error' : undefined"
-            />
-            <button
-              class="password-toggle"
-              type="button"
-              :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
-              @click="showPassword = !showPassword"
-            >
-              <i :class="showPassword ? 'pi pi-eye-slash' : 'pi pi-eye'" aria-hidden="true"></i>
-            </button>
-          </div>
-          <p v-if="passwordError" id="password-error" class="field-error">{{ passwordError }}</p>
-        </div>
-
-        <div v-if="error" class="login-error" role="alert">
-          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-          <span>{{ error }}</span>
-        </div>
-
-        <button class="login-submit" type="submit" :disabled="loading">
-          <i v-if="loading" class="pi pi-spinner pi-spin" aria-hidden="true"></i>
-          <span>{{ loading ? 'Memeriksa akun...' : 'Masuk' }}</span>
-          <i v-if="!loading" class="pi pi-arrow-right" aria-hidden="true"></i>
-        </button>
-      </form>
-
-      <div class="login-divider"><span></span><small>AKSES TERBATAS</small><span></span></div>
-      <p class="login-security"><i class="pi pi-shield" aria-hidden="true"></i> Aktivitas akun tercatat untuk keamanan sistem.</p>
-    </section>
-  </AuthLayout>
-</template>
-
-<script setup>
-import { ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+<script setup lang="ts">
+import { ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
-import AuthLayout from '../layouts/AuthLayout.vue'
+import { useRouter } from 'vue-router'
+import InputText from 'primevue/inputtext'
+import Password from 'primevue/password'
+import Button from 'primevue/button'
+import Message from 'primevue/message'
 
+const emit = defineEmits<{ success: [] }>()
+const auth = useAuthStore()
 const router = useRouter()
-const authStore = useAuthStore()
-
 const username = ref('')
 const password = ref('')
-const showPassword = ref(false)
-const loading = ref(false)
-const error = ref('')
-const usernameError = ref('')
-const passwordError = ref('')
 
-watch(username, () => { usernameError.value = ''; error.value = '' })
-watch(password, () => { passwordError.value = ''; error.value = '' })
-
-function validate() {
-  let valid = true
-  usernameError.value = ''
-  passwordError.value = ''
-
-  if (!username.value.trim()) {
-    usernameError.value = 'Username wajib diisi'
-    valid = false
-  } else if (username.value.trim().length < 3) {
-    usernameError.value = 'Username minimal 3 karakter'
-    valid = false
-  }
-  if (!password.value) {
-    passwordError.value = 'Password wajib diisi'
-    valid = false
-  } else if (password.value.length < 6) {
-    passwordError.value = 'Password minimal 6 karakter'
-    valid = false
-  }
-  return valid
-}
-
-async function handleLogin() {
-  if (!validate()) return
-
-  loading.value = true
-  error.value = ''
-
+async function submit() {
+  if (!username.value || !password.value) return
   try {
-    const result = await authStore.login(username.value.trim(), password.value)
-    if (result.success) {
-      router.push('/dashboard')
-    } else {
-      error.value = result.message || 'Login gagal. Periksa username dan password.'
-    }
-  } finally {
-    loading.value = false
+    await auth.login(username.value.trim(), password.value)
+    emit('success')
+    router.push('/dashboard')
+  } catch {
+    // The store exposes the backend message beside the form.
   }
 }
 </script>
 
+<template>
+  <main class="login-page">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-brand"><span class="logo-box"><i class="pi pi-heart-fill" /></span><strong>Nexa</strong></div>
+      <div class="login-heading"><span>Sistem Informasi Casemix</span><h1 id="login-title">Masuk ke akun Anda</h1><p>Gunakan akun staf rumah sakit yang telah terdaftar.</p></div>
+      <Message v-if="auth.error" severity="error" :closable="false">{{ auth.error }}</Message>
+      <form @submit.prevent="submit">
+        <label for="username">Username <b>*</b></label>
+        <InputText id="username" v-model="username" autocomplete="username" placeholder="Masukkan username" :disabled="auth.loading" />
+        <label for="password">Password <b>*</b></label>
+        <Password id="password" v-model="password" :feedback="false" toggle-mask autocomplete="current-password" placeholder="Masukkan password" :disabled="auth.loading" />
+        <Button type="submit" label="Masuk" icon="pi pi-sign-in" :loading="auth.loading" :disabled="!username || !password" />
+      </form>
+      <footer><i class="pi pi-lock" /> Sesi aman menggunakan HttpOnly cookie</footer>
+    </section>
+  </main>
+</template>
+
 <style scoped>
+.login-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  background: var(--color-bg-base);
+  padding: 16px;
+}
+
 .login-card {
-  padding: 30px;
+  width: min(100%, 420px);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-base);
   background: var(--color-surface);
-  box-shadow: var(--shadow-panel);
+  padding: 28px;
+  box-shadow: 0 2px 8px rgba(15,39,64,.05);
 }
 
-.login-card-heading {
+.login-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
-  margin-bottom: 16px;
-}
-
-.login-card-icon {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  background: #EEF2F5;
+  gap: 10px;
   color: var(--color-primary);
 }
 
-.login-card-kicker {
-  color: var(--color-text-secondary);
-  font-size: var(--text-2xs);
+.login-brand strong {
+  font-size: 20px;
   font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
 }
 
-.login-card h2 {
-  margin: 0;
-  color: var(--color-primary-dark);
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  letter-spacing: -0.5px;
+.login-heading {
+  margin: 28px 0 20px;
 }
 
-.login-intro {
-  margin: 6px 0 23px;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-}
-
-.login-form {
-  display: grid;
-  gap: 16px;
-}
-
-.form-field label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--color-text-primary);
-  font-size: var(--text-xs);
+.login-heading > span {
+  color: var(--color-primary);
+  font-size: 13px;
   font-weight: 500;
 }
 
-.input-wrap {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 10px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
-  background: white;
-  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
-}
-
-.input-wrap:focus-within {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgb(28 61 90 / 9%);
-}
-
-.input-wrap-error {
-  border-color: var(--color-status-rejected);
-}
-
-.input-icon {
-  color: var(--color-text-disabled);
-  font-size: var(--text-sm);
-}
-
-.input-wrap input {
-  width: 100%;
-  min-width: 0;
-  height: 42px;
-  border: 0;
-  outline: 0;
-  background: transparent;
+.login-heading h1 {
+  margin-top: 6px;
   color: var(--color-text-primary);
-  font-size: var(--text-xs);
+  font-size: 24px;
+  font-weight: 600;
 }
 
-.input-wrap input::placeholder {
-  color: var(--color-text-disabled);
-}
-
-.input-wrap input:focus-visible {
-  outline: 0;
-}
-
-.password-toggle {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
+.login-heading p {
+  margin-top: 4px;
   color: var(--color-text-secondary);
-  cursor: pointer;
+  font-size: 13px;
 }
 
-.password-toggle:hover {
-  background: var(--color-bg-base);
-  color: var(--color-primary);
+.login-card form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
 }
 
-.field-error {
-  margin: 5px 0 0;
+.login-card form label {
+  margin: 14px 0 6px;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.login-card form label:first-child {
+  margin-top: 0;
+}
+
+.login-card form label b {
   color: var(--color-status-rejected);
-  font-size: var(--text-2xs);
 }
 
-.login-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 10px 11px;
-  border: 1px solid #E9C7C8;
-  border-radius: var(--radius-base);
-  background: #FCF4F4;
-  color: #8F3033;
-  font-size: var(--text-2xs);
+.login-card form > .p-inputtext,
+.login-card .p-password,
+.login-card .p-password-input {
+  width: 100%;
 }
 
-.login-error i {
-  margin-top: 1px;
+.login-card form > .p-button {
+  width: 100%;
+  margin-top: 22px;
 }
 
-.login-submit {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  margin-top: 2px;
-  border: 0;
-  border-radius: var(--radius-base);
-  background: var(--color-primary);
-  color: white;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--motion-fast);
-}
-
-.login-submit:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.login-submit:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-
-.login-divider {
+.login-card footer {
   display: flex;
   align-items: center;
-  gap: 11px;
-  margin: 22px 0 13px;
-}
-
-.login-divider span {
-  height: 1px;
-  flex: 1;
-  background: var(--color-border);
-}
-
-.login-divider small {
-  color: var(--color-text-disabled);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-}
-
-.login-security {
-  display: flex;
   justify-content: center;
   gap: 7px;
-  margin: 0;
+  margin-top: 24px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 18px;
   color: var(--color-text-secondary);
-  font-size: var(--text-2xs);
-}
-
-.login-security i {
-  color: var(--color-primary);
-}
-
-@media (max-width: 760px) {
-  .login-card {
-    padding: 24px 20px;
-  }
+  font-size: 12px;
 }
 </style>
