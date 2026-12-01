@@ -1,0 +1,10 @@
+{
+  "description": "A flexible frontend application that presents your data in a clear, user-friendly interface, helping users explore and understand information with ease.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

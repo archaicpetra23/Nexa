@@ -5,9 +5,12 @@ import type { AuthUser } from '../api/types'
 
 const roleLabels: Record<string, string> = {
   admin_ti: 'Administrator TI',
-  dokter: 'Dokter',
-  petugas_klaim: 'Petugas Klaim',
-  admin_rs: 'Admin Rumah Sakit',
+  petugas_rm: 'Petugas Rekam Medis',
+  dokter_dpjp: 'Dokter DPJP',
+  perawat: 'Perawat',
+  petugas_casemix: 'Petugas Casemix',
+  keuangan: 'Keuangan',
+  manajemen: 'Manajemen',
 }
 
 export const useAuthStore = defineStore('auth', {
@@ -21,8 +24,7 @@ export const useAuthStore = defineStore('auth', {
     isAuthenticated: (state) => Boolean(state.user),
     isAdmin: (state) => state.user?.role === 'admin_ti',
     roleLabel: (state) => roleLabels[state.user?.role || ''] || state.user?.role || '',
-    initials: (state) => state.user?.nama_lengkap.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'NX',
-    can: (state) => (roles: string[]) => roles.includes(state.user?.role || ''),
+    initials: (state) => state.user?.nama.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'NX',
   },
   actions: {
     async initialize() {

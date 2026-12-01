@@ -4,7 +4,6 @@ import PrimeVue from 'primevue/config'
 import Aura from '@primeuix/themes/aura'
 import { definePreset } from '@primeuix/themes'
 import App from './App.vue'
-import router from './router'
 import 'primeicons/primeicons.css'
 import './index.css'
 
@@ -28,7 +27,6 @@ const NexaPreset = definePreset(Aura, {
 
 createApp(App)
   .use(createPinia())
-  .use(router)
   .use(PrimeVue, {
     theme: {
       preset: NexaPreset,

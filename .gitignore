@@ -33,3 +33,29 @@ tmp/
 *.test
 *.out
 /backend/server
+
+# Next.js
+.next/
+out/
+*.tsbuildinfo
+
+# Prisma
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+
+# Secrets
+.jwt_secret
+
+# Local environment variants
+.env.*
+!.env.example
+
+# Legacy archive dependencies
+legacy/**/node_modules/

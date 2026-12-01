@@ -43,13 +43,3 @@ export function toQuery(params: Record<string, string | number | undefined>) {
   const value = query.toString()
   return value ? `?${value}` : ''
 }
-
-// Default client object for backward compatibility
-const client = {
-  get: <T>(path: string, options?: RequestInit) => apiRequest<T>(path, { ...options, method: 'GET' }),
-  post: <T>(path: string, data: unknown) => apiRequest<T>(path, { method: 'POST', body: JSON.stringify(data) }),
-  put: <T>(path: string, data: unknown) => apiRequest<T>(path, { method: 'PUT', body: JSON.stringify(data) }),
-  delete: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),
-}
-
-export default client
