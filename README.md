@@ -20,7 +20,7 @@ Sebelum mulai, pastikan hal berikut sudah terpenuhi:
 | :-------------------- | :--------------------------------------------------------------------------- |
 | **Docker Desktop**    | Windows / macOS / Linux. Untuk Windows wajib mengaktifkan backend **WSL 2**. |
 | **Docker Compose v2** | Sudah termasuk di Docker Desktop. Cek dengan `docker compose version`.       |
-| **Node.js 20 LTS**    | Diperlukan jika menjalankan aplikasi secara lokal tanpa Docker.              |
+| **Node.js 20 LTS**    | Diperlukan jika menjalankan aplikasi secara lokal tanpa Docker. Versi tersedia di `.nvmrc`. |
 | **Port bebas**        | Port `5432` (PostgreSQL) dan `3000` (Next.js) tidak dipakai aplikasi lain.   |
 
 > **Catatan untuk pengguna Windows:** seluruh perintah di panduan ini dijalankan di **PowerShell** atau **Git Bash**. Kalau memakai CMD, perintah `cp` diganti `copy`.
@@ -52,13 +52,20 @@ Lalu buka `.env` dan isi nilainya:
 POSTGRES_USER=nexa
 POSTGRES_PASSWORD=nexa123
 POSTGRES_DB=nexa
-DATABASE_URL="postgresql://nexa:nexa123@postgres:5432/nexa?schema=public"
+DATABASE_URL="postgresql://nexa:nexa123@localhost:5432/nexa?schema=public"
 
 # Keamanan & Sesi
 JWT_SECRET="GANTI_DENGAN_HASIL_OPENSSL"
-NODE_ENV=production
+COOKIE_SECURE=false
+ENABLE_HSTS=false
+NODE_ENV=development
 RATE_LIMIT_ENABLED=true
+
+# Data demo
+SEED_DEMO_ACCOUNTS=true
 ```
+
+Di Docker Compose, `DATABASE_URL` otomatis diarahkan ke host `postgres` sehingga nilai di atas hanya dipakai saat menjalankan aplikasi langsung di mesin lokal.
 
 **Generate `JWT_SECRET`** (wajib, minimal 32 karakter):
 
@@ -110,7 +117,7 @@ Buka browser pada alamat:
 http://localhost:3000
 ```
 
-Saat container pertama kali dijalankan, entrypoint otomatis mengeksekusi migrasi Prisma (`npx prisma migrate deploy`) dan mengisi akun demo (`npx prisma db seed`).
+Saat container pertama kali dijalankan, entrypoint otomatis mengeksekusi migrasi Prisma (`npx prisma migrate deploy`) dan mengisi data referensi (`npx prisma db seed`). Akun demo hanya dibuat jika `SEED_DEMO_ACCOUNTS=true`; pada deployment produksi tanpa akun demo, set nilainya menjadi `false`.
 
 **Akun demo yang tersedia** — password semuanya `password123`:
 
@@ -147,7 +154,7 @@ Untuk development dengan Fast Refresh yang lebih cepat.
 Pastikan **Node.js 20+** dan **PostgreSQL 16** sudah terpasang, lalu jalankan:
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Konfigurasi Database & `.env`
@@ -157,15 +164,17 @@ Buat database bernama `nexa` di PostgreSQL lokal, salin `.env.example` ke `.env`
 ```dotenv
 DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/nexa?schema=public"
 JWT_SECRET="OUTPUT_DARI_OPENSSL"
+COOKIE_SECURE=false
 NODE_ENV=development
 RATE_LIMIT_ENABLED=true
+SEED_DEMO_ACCOUNTS=true
 ```
 
 ### 3. Migrasi Database & Seeding
 
 ```bash
-npx prisma migrate dev
-npx prisma db seed
+npm run prisma:migrate
+npm run prisma:seed
 ```
 
 ### 4. Jalankan Development Server & Test
@@ -173,6 +182,10 @@ npx prisma db seed
 ```bash
 # Jalankan server development di http://localhost:3000
 npm run dev
+
+# Verifikasi kualitas kode
+npm run typecheck
+npm run lint
 
 # Jalankan unit & integration test (Vitest)
 npm run test
@@ -223,7 +236,7 @@ Nexa/
 
 ## Keamanan
 
-- Autentikasi JWT (`jose`) via `HttpOnly`, `Secure`, `SameSite=Lax` cookie
+- Autentikasi JWT (`jose`) via `HttpOnly`, `Secure` (dapat diatur lewat `COOKIE_SECURE`), `SameSite=Lax` cookie
 - Proteksi rute berlapis: Next.js Edge `middleware.ts` + guard RBAC di Route Handler + mitigasi IDOR di lapisan `services/`
 - Validasi skema input menggunakan Zod di sisi klien maupun server
 - *Soft delete* (`deleted_at`) + transaksi ACID PostgreSQL (`prisma.$transaction`)

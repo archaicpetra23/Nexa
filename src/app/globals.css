@@ -1,0 +1,88 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 20% 96%;
+    --foreground: 215 28% 17%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 28% 17%;
+    --border: 40 13% 87%;
+    --input: 40 13% 87%;
+    --ring: 210 53% 23%;
+    --muted: 40 20% 96%;
+    --muted-foreground: 220 9% 46%;
+    --accent: 40 13% 87%;
+    --accent-foreground: 215 28% 17%;
+    --destructive: 359 46% 48%;
+    --destructive-foreground: 0 0% 100%;
+
+    --color-primary: #1c3d5a;
+    --color-primary-hover: #2d5578;
+    --color-primary-dark: #0f2740;
+    --color-bg-base: #f7f6f3;
+    --color-surface: #ffffff;
+    --color-border: #e5e2db;
+    --color-text-primary: #1f2937;
+    --color-text-secondary: #6b7280;
+    --color-text-disabled: #9ca3af;
+    --color-status-draft: #9ca3af;
+    --color-status-pending: #b7791f;
+    --color-status-approved: #2f7a4f;
+    --color-status-rejected: #b54245;
+    --radius-base: 6px;
+    --content-max-width: 1200px;
+    --font-sans: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg-base);
+    color: var(--color-text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role='tab']:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-primary);
+    color: #ffffff;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .font-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id_role   Int    @id @default(autoincrement())
+  nama_role String @unique @db.VarChar(50)
+
+  users User[]
+
+  @@map("roles")
+}
+
+model Unit {
+  id_unit   Int    @id @default(autoincrement())
+  nama_unit String @unique @db.VarChar(50)
+
+  users User[]
+
+  @@map("units")
+}
+
+model User {
+  id_user       Int       @id @default(autoincrement())
+  nama          String    @db.VarChar(100)
+  profesi       String    @db.VarChar(50)
+  spesialisasi  String?   @db.VarChar(50)
+  no_str        String?   @db.VarChar(30)
+  username      String    @db.VarChar(50)
+  password_hash String    @db.VarChar(255)
+  id_role       Int
+  id_unit       Int
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at    DateTime? @db.Timestamptz(6)
+
+  role           Role           @relation(fields: [id_role], references: [id_role], onDelete: Restrict, onUpdate: Cascade)
+  unit           Unit           @relation(fields: [id_unit], references: [id_unit], onDelete: Restrict, onUpdate: Cascade)
+  rekamMedis     RekamMedis[]   @relation("DokterRekamMedis")
+  klaimDitangani Klaim[]        @relation("PetugasKlaim")
+  logAktivitas   LogAktivitas[]
+
+  @@map("users")
+}
+
+model Pasien {
+  id_pasien     Int       @id @default(autoincrement())
+  nik           String    @db.Char(16)
+  no_bpjs       String?   @db.VarChar(13)
+  nama          String    @db.VarChar(100)
+  tanggal_lahir DateTime  @db.Date
+  jenis_kelamin String    @db.Char(1)
+  alamat        String    @db.Text
+  no_hp         String?   @db.VarChar(15)
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at    DateTime? @db.Timestamptz(6)
+
+  rekamMedis RekamMedis[]
+
+  @@index([nik], map: "idx_pasien_nik")
+  @@index([no_bpjs], map: "idx_pasien_no_bpjs")
+  @@map("pasien")
+}
+
+model RekamMedis {
+  id_rekam          Int       @id @default(autoincrement())
+  id_pasien         Int
+  id_dokter         Int
+  tanggal_kunjungan DateTime  @default(now()) @db.Timestamptz(6)
+  tanggal_pulang    DateTime? @db.Timestamptz(6)
+  jenis_perawatan   String    @db.VarChar(20)
+  keluhan           String    @db.Text
+  catatan           String?   @db.Text
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at        DateTime? @db.Timestamptz(6)
+
+  pasien    Pasien           @relation(fields: [id_pasien], references: [id_pasien], onDelete: Restrict, onUpdate: Cascade)
+  dokter    User             @relation("DokterRekamMedis", fields: [id_dokter], references: [id_user], onDelete: Restrict, onUpdate: Cascade)
+  diagnosis RekamDiagnosis[]
+  tindakan  DetailTindakan[]
+  klaim     Klaim?
+
+  @@index([id_pasien], map: "idx_rekam_medis_pasien")
+  @@index([id_dokter], map: "idx_rekam_medis_dokter")
+  @@map("rekam_medis")
+}
+
+model Diagnosis {
+  kode_icd10     String  @id @db.VarChar(10)
+  nama_diagnosis String  @db.VarChar(255)
+  kategori       String? @db.VarChar(100)
+
+  rekamDiagnosis RekamDiagnosis[]
+  cbgRules       CbgRule[]
+
+  @@map("diagnosis")
+}
+
+model RekamDiagnosis {
+  id         Int    @id @default(autoincrement())
+  id_rekam   Int
+  kode_icd10 String @db.VarChar(10)
+  jenis      String @db.VarChar(10)
+
+  rekam     RekamMedis @relation(fields: [id_rekam], references: [id_rekam], onDelete: Cascade, onUpdate: Cascade)
+  diagnosis Diagnosis  @relation(fields: [kode_icd10], references: [kode_icd10], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([id_rekam, kode_icd10], map: "uq_rekam_icd10")
+  @@map("rekam_diagnosis")
+}
+
+model Tindakan {
+  kode_tindakan String  @id @db.VarChar(10)
+  nama_tindakan String  @db.VarChar(255)
+  tarif_standar Decimal @default(0) @db.Decimal(12, 2)
+
+  detailTindakan DetailTindakan[]
+  cbgRules       CbgRule[]
+
+  @@map("tindakan")
+}
+
+model DetailTindakan {
+  id_detail     Int    @id @default(autoincrement())
+  id_rekam      Int
+  kode_tindakan String @db.VarChar(10)
+  jumlah        Int    @default(1)
+
+  rekam    RekamMedis @relation(fields: [id_rekam], references: [id_rekam], onDelete: Cascade, onUpdate: Cascade)
+  tindakan Tindakan   @relation(fields: [kode_tindakan], references: [kode_tindakan], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([id_rekam, kode_tindakan], map: "uq_rekam_tindakan")
+  @@map("detail_tindakan")
+}
+
+model TarifCbg {
+  kode_cbgs String  @id @db.VarChar(15)
+  deskripsi String  @db.VarChar(255)
+  tarif     Decimal @db.Decimal(14, 2)
+
+  klaim    Klaim[]
+  cbgRules CbgRule[]
+
+  @@map("tarif_cbgs")
+}
+
+model Klaim {
+  id_klaim             Int       @id @default(autoincrement())
+  id_rekam             Int       @unique
+  kode_cbgs            String    @db.VarChar(15)
+  id_petugas_casemix   Int
+  status_klaim         String    @db.VarChar(20)
+  tanggal_klaim        DateTime  @default(now()) @db.Date
+  nominal_klaim        Decimal   @db.Decimal(14, 2)
+  alasan_pending_tolak String?   @db.Text
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at           DateTime? @db.Timestamptz(6)
+
+  rekam   RekamMedis @relation(fields: [id_rekam], references: [id_rekam], onDelete: Restrict, onUpdate: Cascade)
+  tarif   TarifCbg   @relation(fields: [kode_cbgs], references: [kode_cbgs], onDelete: Restrict, onUpdate: Cascade)
+  petugas User       @relation("PetugasKlaim", fields: [id_petugas_casemix], references: [id_user], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([status_klaim], map: "idx_klaim_status")
+  @@map("klaim")
+}
+
+model LogAktivitas {
+  id_log          Int      @id @default(autoincrement())
+  id_user         Int?
+  tabel_terdampak String   @db.VarChar(50)
+  aktivitas       String   @db.VarChar(20)
+  data_id         Int?
+  waktu           DateTime @default(now()) @db.Timestamptz(6)
+
+  user User? @relation(fields: [id_user], references: [id_user], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([waktu], map: "idx_log_waktu")
+  @@map("log_aktivitas")
+}
+
+model CbgRule {
+  id                Int      @id @default(autoincrement())
+  kode_icd10_primer String   @db.VarChar(10)
+  kode_tindakan     String?  @db.VarChar(10)
+  kode_cbgs         String   @db.VarChar(15)
+  prioritas         Int      @default(0)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  diagnosis Diagnosis @relation(fields: [kode_icd10_primer], references: [kode_icd10], onDelete: Restrict, onUpdate: Cascade)
+  tindakan  Tindakan? @relation(fields: [kode_tindakan], references: [kode_tindakan], onDelete: Restrict, onUpdate: Cascade)
+  tarif     TarifCbg  @relation(fields: [kode_cbgs], references: [kode_cbgs], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([kode_icd10_primer, kode_tindakan, kode_cbgs], map: "uq_cbg_rules_combo")
+  @@index([kode_icd10_primer, prioritas], map: "idx_cbg_rules_primer")
+  @@map("cbg_rules")
+}

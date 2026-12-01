@@ -1,0 +1,18 @@
+node_modules
+.next
+.git
+.gitignore
+legacy
+frontend
+dist-frontend
+docs
+Aplikasi Front End.zip
+*.mp4
+*.log
+.env
+.env.*
+!.env.example
+coverage
+playwright-report
+test-results
+README.md
