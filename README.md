@@ -243,21 +243,28 @@ binding karena seluruh API berada di aplikasi Next.js yang sama.
    | `RATE_LIMIT_ENABLED` | `true` |
    | `SEED_DEMO_ACCOUNTS` | `false` (seed tidak dijalankan Vercel; isi data manual) |
 
-3. Deploy. Script `vercel-build` menjalankan `prisma generate`, `prisma migrate deploy`, lalu
-   `next build`. Migrasi memakai `DIRECT_URL`, sedangkan aplikasi memakai `DATABASE_URL`.
-4. Isi database cloud satu kali dari mesin lokal dengan mengarahkan env ke database tersebut:
+3. Deploy. Script `vercel-build` menjalankan `prisma generate` lalu `next build`. Migrasi tidak
+   dijalankan saat build agar proses deploy tidak bergantung pada koneksi database dari mesin
+   Vercel; migrasi dijalankan sekali dari lokal pada langkah berikut.
+4. Sebelum aplikasi dipakai, jalankan migrasi dan isi database cloud satu kali dari mesin lokal
+   dengan mengarahkan env ke database tersebut:
 
    ```bash
    export DATABASE_URL="postgresql://...pooler..."
    export DIRECT_URL="postgresql://...direct..."
+   npm run prisma:deploy
    npm run prisma:seed
    BULK_SEED_COUNT=350000 BULK_SEED_BATCH=5000 npm run prisma:seed:bulk
    ```
 
-   Tanpa langkah ini aplikasi akan tampil kosong karena Vercel tidak menjalankan seed otomatis.
+   Tanpa langkah ini aplikasi akan tampil tetapi login gagal karena tabel belum dibuat atau data
+   belum terisi.
 
 Catatan deploy:
 
+- Jangan impor `.env` lokal mentah-mentah ke Vercel. File itu berisi `localhost`, `COOKIE_SECURE=false`,
+  dan `NODE_ENV=development`. Isi environment variable Vercel satu per satu dengan nilai cloud.
+- `DATABASE_URL` dan `DIRECT_URL` harus menunjuk host database cloud, bukan `localhost`/`127.0.0.1`.
 - Jangan commit `.env`; seluruh nilai rahasia diisi lewat dashboard Vercel.
 - Gunakan koneksi pooler untuk runtime serverless agar koneksi database tidak habis.
 - Rate limiter middleware bersifat in-memory per instance serverless; gunakan layanan terpusat

@@ -8,6 +8,28 @@
 > TypeScript) dengan Prisma ORM dan PostgreSQL 16. Riwayat entri di bawah catatan ini adalah log
 > stack lama dan dipertahankan apa adanya sebagai arsip historis. Kode lama tersedia di `legacy/`.
 
+## [2026-12-02 20:43] — Pisahkan migrasi database dari build Vercel
+
+- **Agent:** Big Pickle
+- **Tipe:** Perbaikan
+- **Status:** Selesai
+- **Modul:** Deployment
+- **File terdampak:**
+  - `package.json`
+  - `README.md`, `docs/DevLog.md`
+- **Deskripsi:**
+  Deploy Vercel gagal setelah tahap install. Reproduksi lokal menunjukkan `npm ci` tanpa `.env`
+  berhasil, sedangkan `prisma migrate deploy` gagal dengan `P1012 Environment variable not found:
+  DIRECT_URL` dan build Next.js sendiri tetap berhasil tanpa database. Karena itu script
+  `vercel-build` diubah menjadi `prisma generate && next build`; migrasi dijalankan manual dari
+  lokal dengan `prisma:deploy` sebelum aplikasi dipakai. README diperbarui dan diberi peringatan
+  agar tidak mengimpor `.env` lokal yang berisi `localhost` ke Vercel.
+- **Pengujian:**
+  `npm ci` bersih tanpa `.env` lulus, `npm run vercel-build` tanpa `.env` lulus, dan
+  `VERIFY_SKIP_BUILD=1 npm run verify` lulus 68 pemeriksaan tanpa kegagalan.
+- **Error/Kendala:** –
+- **Next Step:** Redeploy Vercel, lalu migrasi dan seed database cloud dari lokal.
+
 ## [2026-12-02 19:57] — Konfigurasi vercel.json untuk deploy satu service
 
 - **Agent:** Big Pickle
