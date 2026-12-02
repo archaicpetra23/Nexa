@@ -17,7 +17,7 @@ function parseId(value: string) {
 
 export async function POST(request: NextRequest, context: { params: { id: string } }) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.PERAWAT])
+    const user = await requireAuth(request, [USER_ROLES.PERAWAT, USER_ROLES.ADMIN_TI])
     const body = await request.json()
     const input = tindakanCreateSchema.parse(body)
     const data = await rekamMedisService.addTindakan(user, parseId(context.params.id), input)

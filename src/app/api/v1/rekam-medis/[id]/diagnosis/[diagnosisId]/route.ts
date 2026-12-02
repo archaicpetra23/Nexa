@@ -19,7 +19,7 @@ export async function DELETE(
   context: { params: { id: string; diagnosisId: string } },
 ) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.DOKTER_DPJP])
+    const user = await requireAuth(request, [USER_ROLES.DOKTER_DPJP, USER_ROLES.ADMIN_TI])
     const data = await rekamMedisService.removeDiagnosis(
       user,
       parseId(context.params.id),

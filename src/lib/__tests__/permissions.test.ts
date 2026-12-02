@@ -9,6 +9,7 @@ import {
   canReadAuditLog,
   canReadClaim,
   canUpdateClaimStatus,
+  canVerifyClaim,
 } from '@/lib/permissions'
 import { USER_ROLES, type UserRole } from '@/types'
 import type { AuthUser } from '@/types/auth'
@@ -26,23 +27,28 @@ function user(role: UserRole, id = 1): AuthUser {
 }
 
 describe('RBAC matriks', () => {
-  it('hanya petugas_rm yang dapat membuka kunjungan', () => {
+  it('petugas_rm dan admin_ti dapat membuka kunjungan', () => {
     expect(canCreateRekam(user(USER_ROLES.PETUGAS_RM))).toBe(true)
-    expect(canCreateRekam(user(USER_ROLES.ADMIN_TI))).toBe(false)
+    expect(canCreateRekam(user(USER_ROLES.ADMIN_TI))).toBe(true)
     expect(canCreateRekam(user(USER_ROLES.DOKTER_DPJP))).toBe(false)
   })
 
-  it('hanya perawat yang dapat mencatat tindakan', () => {
+  it('perawat dan admin_ti dapat mencatat tindakan', () => {
     expect(canEditTindakan(user(USER_ROLES.PERAWAT))).toBe(true)
+    expect(canEditTindakan(user(USER_ROLES.ADMIN_TI))).toBe(true)
     expect(canEditTindakan(user(USER_ROLES.DOKTER_DPJP))).toBe(false)
     expect(canEditTindakan(user(USER_ROLES.PETUGAS_CASEMIX))).toBe(false)
   })
 
-  it('hanya petugas_casemix yang dapat membentuk dan mengubah status klaim', () => {
+  it('petugas_casemix dan admin_ti dapat membentuk serta mengubah status klaim', () => {
     expect(canGroupClaim(user(USER_ROLES.PETUGAS_CASEMIX))).toBe(true)
+    expect(canGroupClaim(user(USER_ROLES.ADMIN_TI))).toBe(true)
     expect(canUpdateClaimStatus(user(USER_ROLES.PETUGAS_CASEMIX))).toBe(true)
+    expect(canUpdateClaimStatus(user(USER_ROLES.ADMIN_TI))).toBe(true)
     expect(canUpdateClaimStatus(user(USER_ROLES.KEUANGAN))).toBe(false)
-    expect(canUpdateClaimStatus(user(USER_ROLES.ADMIN_TI))).toBe(false)
+    expect(canVerifyClaim(user(USER_ROLES.KEUANGAN))).toBe(true)
+    expect(canVerifyClaim(user(USER_ROLES.ADMIN_TI))).toBe(true)
+    expect(canVerifyClaim(user(USER_ROLES.PETUGAS_CASEMIX))).toBe(false)
   })
 
   it('petugas_rm tidak dapat membaca klaim', () => {
@@ -65,6 +71,12 @@ describe('IDOR kepemilikan rekam medis', () => {
     expect(canEditRekamHeader(dokter, { id_dokter: 7 })).toBe(true)
     expect(canEditRekamHeader(dokter, { id_dokter: 8 })).toBe(false)
     expect(canEditDiagnosis(dokter, { id_dokter: 8 })).toBe(false)
+  })
+
+  it('admin_ti dapat mengubah rekam medis dan diagnosis milik dokter mana pun', () => {
+    const admin = user(USER_ROLES.ADMIN_TI, 99)
+    expect(canEditRekamHeader(admin, { id_dokter: 7 })).toBe(true)
+    expect(canEditDiagnosis(admin, { id_dokter: 7 })).toBe(true)
   })
 
   it('perawat tidak dapat mengubah diagnosis meski memiliki akses klinis', () => {

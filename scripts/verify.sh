@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Nexa end-to-end verification. Read-only against the database except for
-# login audit rows created by the auth endpoint.
+# Nexa end-to-end verification. Mutasi database terbatas pada audit login dan
+# round-trip status klaim yang dikembalikan ke status awal.
 #
 # Usage:
 #   ./scripts/verify.sh                 # full run (build + DB + HTTP + security)
@@ -232,6 +232,55 @@ if curl -sf "$BASE/api/health" >/dev/null 2>&1; then
   else
     printf 'HTTP %s\n' "$status_code" >"$TMP/last.log"
     fail "keuangan seharusnya mendapat 403 saat mengubah status klaim"
+  fi
+
+  # admin harus dapat mengubah status klaim; gunakan klaim non-terminal lalu
+  # kembalikan ke status awal agar verifikasi tetap idempoten.
+  admin_claim_id="$(curl -s -b "$admin" "$BASE/api/v1/klaim?status=pending&limit=1" \
+    | sed -n 's/.*"id_klaim"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -1)"
+  admin_claim_source="pending"
+  if [ -z "$admin_claim_id" ]; then
+    admin_claim_id="$(curl -s -b "$admin" "$BASE/api/v1/klaim?status=draft&limit=1" \
+      | sed -n 's/.*"id_klaim"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -1)"
+    admin_claim_source="draft"
+  fi
+
+  if [ -n "$admin_claim_id" ]; then
+    if [ "$admin_claim_source" = "pending" ]; then
+      admin_target="draft"
+      admin_restore="pending"
+      admin_payload='{"status_klaim":"draft"}'
+      admin_restore_payload='{"status_klaim":"pending","alasan_pending_tolak":"Dipulihkan oleh verifikasi otomatis"}'
+    else
+      admin_target="pending"
+      admin_restore="draft"
+      admin_payload='{"status_klaim":"pending","alasan_pending_tolak":"Diuji oleh verifikasi otomatis"}'
+      admin_restore_payload='{"status_klaim":"draft"}'
+    fi
+
+    change_body="$(curl -s -b "$admin" \
+      -X PATCH "$BASE/api/v1/klaim/$admin_claim_id/status" \
+      -H 'Content-Type: application/json' \
+      -d "$admin_payload")"
+    if printf '%s' "$change_body" | grep -q "\"status_klaim\":\"$admin_target\""; then
+      pass "admin dapat mengubah status klaim"
+    else
+      printf '%s\n' "$change_body" >"$TMP/last.log"
+      fail "admin seharusnya dapat mengubah status klaim"
+    fi
+
+    restore_body="$(curl -s -b "$admin" \
+      -X PATCH "$BASE/api/v1/klaim/$admin_claim_id/status" \
+      -H 'Content-Type: application/json' \
+      -d "$admin_restore_payload")"
+    if printf '%s' "$restore_body" | grep -q "\"status_klaim\":\"$admin_restore\""; then
+      pass "status klaim dipulihkan setelah uji admin"
+    else
+      printf '%s\n' "$restore_body" >"$TMP/last.log"
+      fail "status klaim gagal dipulihkan setelah uji admin"
+    fi
+  else
+    fail "tidak ada klaim pending/draft untuk menguji akses admin"
   fi
 
   # header keamanan dan atribut cookie

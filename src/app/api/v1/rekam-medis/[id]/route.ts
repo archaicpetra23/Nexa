@@ -27,7 +27,7 @@ export async function GET(request: NextRequest, context: { params: { id: string 
 
 export async function PUT(request: NextRequest, context: { params: { id: string } }) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.DOKTER_DPJP])
+    const user = await requireAuth(request, [USER_ROLES.DOKTER_DPJP, USER_ROLES.ADMIN_TI])
     const body = await request.json()
     const input = rekamUpdateSchema.parse(body)
     const data = await rekamMedisService.update(user, parseId(context.params.id), input)

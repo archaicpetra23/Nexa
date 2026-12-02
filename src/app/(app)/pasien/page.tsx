@@ -36,8 +36,12 @@ export default async function PasienPage({
         page={data.page}
         limit={data.limit}
         search={search}
-        canManage={user.role === USER_ROLES.PETUGAS_RM}
-        canDelete={user.role === USER_ROLES.PETUGAS_RM || user.role === USER_ROLES.ADMIN_TI}
+        canManage={
+          user.role === USER_ROLES.PETUGAS_RM || user.role === USER_ROLES.ADMIN_TI
+        }
+        canDelete={
+          user.role === USER_ROLES.PETUGAS_RM || user.role === USER_ROLES.ADMIN_TI
+        }
       />
     </>
   )

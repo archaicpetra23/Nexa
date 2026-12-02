@@ -70,7 +70,7 @@ export function ClaimStatusForm({
     <Panel>
       <PanelHead
         title="Perbarui Status Klaim"
-        description="Transisi status mengikuti alur verifikasi casemix."
+        description="Transisi status mengikuti alur verifikasi casemix atau admin."
       />
       <div className="space-y-3 border-t border-[#E5E2DB] px-5 py-4">
         <div>

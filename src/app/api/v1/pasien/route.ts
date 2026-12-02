@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.PETUGAS_RM])
+    const user = await requireAuth(request, [USER_ROLES.PETUGAS_RM, USER_ROLES.ADMIN_TI])
     const body = await request.json()
     const input = pasienCreateSchema.parse(body)
     const data = await pasienService.create(user, input)

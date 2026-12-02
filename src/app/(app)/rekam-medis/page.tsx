@@ -50,7 +50,9 @@ export default async function RekamMedisPage({
         status={status}
         pasienId={pasienId}
         doctors={doctors}
-        canCreate={user.role === USER_ROLES.PETUGAS_RM}
+        canCreate={
+          user.role === USER_ROLES.PETUGAS_RM || user.role === USER_ROLES.ADMIN_TI
+        }
       />
     </>
   )

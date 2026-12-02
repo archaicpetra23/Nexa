@@ -27,7 +27,7 @@ export async function GET(request: NextRequest, context: { params: { id: string 
 
 export async function PUT(request: NextRequest, context: { params: { id: string } }) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.PETUGAS_RM])
+    const user = await requireAuth(request, [USER_ROLES.PETUGAS_RM, USER_ROLES.ADMIN_TI])
     const body = await request.json()
     const input = pasienUpdateSchema.parse(body)
     const data = await pasienService.update(user, parseId(context.params.id), input)

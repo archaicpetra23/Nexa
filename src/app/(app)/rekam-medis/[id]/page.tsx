@@ -11,7 +11,6 @@ import { PageHeader, Panel, PanelHead, StatusBadge } from '@/components/layout/P
 import { getCurrentUser } from '@/lib/auth'
 import { canEditDiagnosis, canEditRekamHeader, canEditTindakan, canGroupClaim } from '@/lib/permissions'
 import { rekamMedisService } from '@/services/rekamMedisService'
-import { USER_ROLES } from '@/types'
 import { formatDate, jenisKelaminLabel, patientCode, rekamCode } from '@/lib/format'
 import { DiagnosisPanel } from './DiagnosisPanel'
 import { TindakanPanel } from './TindakanPanel'
@@ -146,7 +145,7 @@ export default async function RekamMedisDetailPage({ params }: { params: { id: s
               rekamId={record.id_rekam}
               primaryCode={primary?.kode_icd10 ?? null}
               tindakanCodes={record.tindakan.map((row) => row.kode_tindakan)}
-              canCreate={canGroupClaim(user) && user.role === USER_ROLES.PETUGAS_CASEMIX}
+              canCreate={canGroupClaim(user)}
             />
           )}
 

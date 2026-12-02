@@ -17,7 +17,7 @@ function parseId(value: string) {
 
 export async function POST(request: NextRequest, context: { params: { id: string } }) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.DOKTER_DPJP])
+    const user = await requireAuth(request, [USER_ROLES.DOKTER_DPJP, USER_ROLES.ADMIN_TI])
     const body = await request.json()
     const input = diagnosisCreateSchema.parse(body)
     const data = await rekamMedisService.addDiagnosis(user, parseId(context.params.id), input)

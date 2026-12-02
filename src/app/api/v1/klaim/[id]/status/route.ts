@@ -17,7 +17,7 @@ function parseId(value: string) {
 
 export async function PATCH(request: NextRequest, context: { params: { id: string } }) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.PETUGAS_CASEMIX])
+    const user = await requireAuth(request, [USER_ROLES.PETUGAS_CASEMIX, USER_ROLES.ADMIN_TI])
     const body = await request.json()
     const input = klaimStatusSchema.parse(body)
     const data = await klaimService.updateStatus(user, parseId(context.params.id), input)

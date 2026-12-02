@@ -239,13 +239,17 @@ Nexa/
 
 | Peran             | Tanggung Jawab Utama                         |
 | :---------------- | :------------------------------------------- |
-| `admin_ti`        | Manajemen pengguna, konfigurasi, audit trail |
+| `admin_ti`        | Akses operasional penuh (pengujian), manajemen pengguna, audit trail |
 | `petugas_rm`      | Registrasi pasien, verifikasi NIK/No BPJS    |
 | `dokter_dpjp`     | Input resume klinis, diagnosis ICD-10        |
 | `perawat`         | Input tindakan medis ICD-9 CM                |
 | `petugas_casemix` | Verifikasi koding, grouping INA-CBGs         |
 | `keuangan`        | Monitoring klaim disetujui, rekonsiliasi     |
 | `manajemen`       | Akses read-only dasbor analitik              |
+
+`admin_ti` memiliki akses operasional penuh untuk pengujian, termasuk registrasi pasien, kunjungan,
+diagnosis, tindakan, pembentukan klaim, dan perubahan status klaim. Seluruh mutasi tetap tercatat
+pada audit trail. Peran lain mengikuti pembatasan pada matriks PRD.
 
 ## Keamanan
 

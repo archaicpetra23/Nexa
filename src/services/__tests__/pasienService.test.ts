@@ -61,11 +61,30 @@ beforeEach(() => {
 })
 
 describe('pasienService.create', () => {
-  it('menolak role selain petugas rekam medis', async () => {
-    await expect(pasienService.create(actor(USER_ROLES.ADMIN_TI), input)).rejects.toBeInstanceOf(
+  it('menolak role selain petugas rekam medis dan admin', async () => {
+    await expect(pasienService.create(actor(USER_ROLES.DOKTER_DPJP), input)).rejects.toBeInstanceOf(
       ForbiddenError,
     )
     expect(pasienRepository.findByNik).not.toHaveBeenCalled()
+  })
+
+  it('mengizinkan admin mendaftarkan pasien', async () => {
+    vi.mocked(pasienRepository.findByNik).mockResolvedValue(null)
+    vi.mocked(pasienRepository.findByNoBpjs).mockResolvedValue(null)
+    tx.pasien.create.mockResolvedValue({
+      id_pasien: 10,
+      ...input,
+      no_bpjs: input.no_bpjs,
+      no_hp: input.no_hp,
+      tanggal_lahir: new Date('1992-03-04T00:00:00.000Z'),
+      created_at: new Date('2026-01-01T08:00:00.000Z'),
+      updated_at: new Date('2026-01-01T08:00:00.000Z'),
+    })
+
+    const result = await pasienService.create(actor(USER_ROLES.ADMIN_TI), input)
+
+    expect(result.id_pasien).toBe(10)
+    expect(tx.pasien.create).toHaveBeenCalledTimes(1)
   })
 
   it('menolak NIK yang sudah terdaftar', async () => {

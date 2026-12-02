@@ -101,7 +101,7 @@ export const klaimService = {
 
   async create(actor: AuthUser, input: KlaimCreateInput) {
     if (!canGroupClaim(actor)) {
-      throw new ForbiddenError('Hanya petugas casemix yang dapat membentuk berkas klaim')
+      throw new ForbiddenError('Hanya petugas casemix atau admin yang dapat membentuk berkas klaim')
     }
 
     const rekam = await rekamMedisRepository.findById(input.id_rekam)
@@ -148,7 +148,7 @@ export const klaimService = {
 
   async updateStatus(actor: AuthUser, id: number, input: KlaimStatusInput) {
     if (!canUpdateClaimStatus(actor)) {
-      throw new ForbiddenError('Hanya petugas casemix yang dapat mengubah status klaim')
+      throw new ForbiddenError('Hanya petugas casemix atau admin yang dapat mengubah status klaim')
     }
 
     const claim = await klaimRepository.findById(id)

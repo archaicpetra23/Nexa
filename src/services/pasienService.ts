@@ -60,8 +60,8 @@ export const pasienService = {
   },
 
   async create(actor: AuthUser, input: PasienInput) {
-    if (actor.role !== USER_ROLES.PETUGAS_RM) {
-      throw new ForbiddenError('Hanya petugas rekam medis yang dapat mendaftarkan pasien')
+    if (actor.role !== USER_ROLES.PETUGAS_RM && actor.role !== USER_ROLES.ADMIN_TI) {
+      throw new ForbiddenError('Hanya petugas rekam medis atau admin yang dapat mendaftarkan pasien')
     }
 
     await assertUniqueAttributes(input)
@@ -93,8 +93,8 @@ export const pasienService = {
   },
 
   async update(actor: AuthUser, id: number, input: PasienInput) {
-    if (actor.role !== USER_ROLES.PETUGAS_RM) {
-      throw new ForbiddenError('Hanya petugas rekam medis yang dapat memperbarui data pasien')
+    if (actor.role !== USER_ROLES.PETUGAS_RM && actor.role !== USER_ROLES.ADMIN_TI) {
+      throw new ForbiddenError('Hanya petugas rekam medis atau admin yang dapat memperbarui data pasien')
     }
 
     const existing = await pasienRepository.findById(id)

@@ -59,7 +59,7 @@ Sistem memberlakukan kontrol akses berbasis peran (*Role-Based Access Control* /
 
 | Peran (Role) | Target Pengguna | Tanggung Jawab & Hak Akses Utama |
 | :--- | :--- | :--- |
-| `admin_ti` | Administrator TI | Manajemen pengguna (*user accounts*), unit layanan, konfigurasi sistem, audit trail log monitor. |
+| `admin_ti` | Administrator TI | Akses operasional penuh untuk pengujian, manajemen pengguna (*user accounts*), unit layanan, konfigurasi sistem, audit trail log monitor. |
 | `petugas_rm` | Petugas Registrasi & RM | Registrasi identitas pasien (CRUD), verifikasi NIK/No BPJS, input pendaftaran kunjungan. |
 | `dokter_dpjp` | Dokter Penanggung Jawab | Input resume klinis kunjungan, anamnesis keluhan, penegakan diagnosis ICD-10 (primer/sekunder). |
 | `perawat` | Perawat Bangsal / Poli | Input rincian tindakan medis (ICD-9 CM), kuantitas tindakan, dan catatan observasi. |
@@ -72,14 +72,17 @@ Sistem memberlakukan kontrol akses berbasis peran (*Role-Based Access Control* /
 | Modul / Fitur | `admin_ti` | `petugas_rm` | `dokter_dpjp` | `perawat` | `petugas_casemix` | `keuangan` | `manajemen` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Manajemen Pengguna & Unit | **CRUD** | - | - | - | - | - | - |
-| Registrasi Pasien | R | **CRUD** | R | R | R | R | R |
-| Rekam Medis (Kunjungan) | R | C/R | **CRUD** | R | R | R | R |
-| Input Diagnosis (ICD-10) | R | - | **CRUD** | - | R | - | R |
-| Input Prosedur (ICD-9) | R | - | R | **CRUD** | R | - | R |
-| Verifikasi & Grouping CBGs | R | - | R | R | **CRUD** | R | R |
-| Manajemen Status Klaim | R | - | - | - | **CRUD** | U (*read/verify*) | R |
+| Registrasi Pasien | **CRUD** | **CRUD** | R | R | R | R | R |
+| Rekam Medis (Kunjungan) | **CRUD** | C/R | **CRUD** | R | R | R | R |
+| Input Diagnosis (ICD-10) | **CRUD** | - | **CRUD** | - | R | - | R |
+| Input Prosedur (ICD-9) | **CRUD** | - | R | **CRUD** | R | - | R |
+| Verifikasi & Grouping CBGs | **CRUD** | - | R | R | **CRUD** | R | R |
+| Manajemen Status Klaim | **CRUD** | - | - | - | **CRUD** | U (*read/verify*) | R |
 | Audit Trail System Log | **Read** | - | - | - | - | - | - |
 | Dasbor & Laporan Analitik | Full | Dasar | Dasar | Dasar | Full | Laporan Klaim | Full |
+
+Catatan implementasi: `admin_ti` diberi akses operasional penuh karena akun tersebut dipakai untuk
+pengujian. Semua mutasi tetap dicatat pada audit trail; peran lain tidak berubah.
 
 ---
 

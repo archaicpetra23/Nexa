@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.PETUGAS_CASEMIX])
+    const user = await requireAuth(request, [USER_ROLES.PETUGAS_CASEMIX, USER_ROLES.ADMIN_TI])
     const body = await request.json()
     const input = klaimCreateSchema.parse(body)
     const data = await klaimService.create(user, input)

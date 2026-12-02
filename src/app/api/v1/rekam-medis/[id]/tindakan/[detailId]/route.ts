@@ -20,7 +20,7 @@ export async function PUT(
   context: { params: { id: string; detailId: string } },
 ) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.PERAWAT])
+    const user = await requireAuth(request, [USER_ROLES.PERAWAT, USER_ROLES.ADMIN_TI])
     const body = await request.json()
     const input = tindakanCreateSchema.pick({ jumlah: true }).parse(body)
     const data = await rekamMedisService.updateTindakan(
@@ -40,7 +40,7 @@ export async function DELETE(
   context: { params: { id: string; detailId: string } },
 ) {
   try {
-    const user = await requireAuth(request, [USER_ROLES.PERAWAT])
+    const user = await requireAuth(request, [USER_ROLES.PERAWAT, USER_ROLES.ADMIN_TI])
     const data = await rekamMedisService.removeTindakan(
       user,
       parseId(context.params.id),

@@ -196,7 +196,7 @@ export default async function KlaimDetailPage({ params }: { params: { id: string
             allowed={allowed}
           />
           <Panel>
-            <PanelHead title="Alur Status Klaim" description="Ketentuan transisi oleh petugas casemix" />
+            <PanelHead title="Alur Status Klaim" description="Ketentuan transisi oleh petugas casemix atau admin" />
             <ol className="space-y-2.5 border-t border-[#E5E2DB] px-5 py-4 text-[13px] text-[#6B7280]">
               <li>Draft dapat diajukan ke pending atau langsung disetujui/ditolak.</li>
               <li>Pending dapat dikembalikan ke draft atau diputuskan.</li>

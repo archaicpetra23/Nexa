@@ -8,6 +8,37 @@
 > TypeScript) dengan Prisma ORM dan PostgreSQL 16. Riwayat entri di bawah catatan ini adalah log
 > stack lama dan dipertahankan apa adanya sebagai arsip historis. Kode lama tersedia di `legacy/`.
 
+## [2026-12-02 14:41] — Admin dan petugas casemix dapat mengubah status klaim
+
+- **Agent:** Big Pickle
+- **Tipe:** Perbaikan
+- **Status:** Selesai
+- **Modul:** RBAC / Klaim / Pasien / Rekam Medis / Dokumentasi
+- **File terdampak:**
+  - `src/lib/permissions.ts`
+  - `src/services/pasienService.ts`, `src/services/klaimService.ts`
+  - `src/app/api/v1/klaim/route.ts`, `src/app/api/v1/klaim/[id]/status/route.ts`
+  - `src/app/api/v1/pasien/route.ts`, `src/app/api/v1/pasien/[id]/route.ts`
+  - `src/app/api/v1/rekam-medis/**/route.ts`
+  - `src/app/(app)/pasien/page.tsx`, `src/app/(app)/rekam-medis/page.tsx`
+  - `src/app/(app)/rekam-medis/[id]/page.tsx`, `src/app/(app)/klaim/[id]/page.tsx`
+  - `src/app/(app)/klaim/[id]/ClaimStatusForm.tsx`
+  - `src/lib/__tests__/permissions.test.ts`, `src/services/__tests__/*.test.ts`
+  - `scripts/verify.sh`, `README.md`, `docs/PRD.md`, `docs/DevLog.md`
+- **Deskripsi:**
+  Memperbaiki aturan edit status klaim agar `admin_ti` dan `petugas_casemix` sama-sama dapat
+  mengubah status klaim dari halaman detail klaim. Sesuai arahan pengguna, `admin_ti` juga diberi
+  akses operasional penuh untuk pengujian: registrasi dan pembaruan pasien, pembukaan kunjungan,
+  pembaruan rekam medis, diagnosis, tindakan, pembentukan klaim, serta perubahan status klaim.
+  Transisi status dan kewajiban alasan untuk status `pending`/`ditolak` tidak berubah. `keuangan`
+  tetap tidak dapat mengubah status klaim. Seluruh mutasi tetap tercatat pada audit trail.
+- **Pengujian:**
+  `npm run typecheck`, `npm run lint`, `npx vitest run` (56 test lulus), dan `npm run build` lulus.
+  `npm run verify` lulus 67 pemeriksaan tanpa kegagalan, termasuk round-trip status klaim oleh
+  admin dan penolakan `keuangan`.
+- **Error/Kendala:** –
+- **Next Step:** –
+
 ## [2026-12-02 01:12] — Migrasi penuh ke Next.js 14, Prisma, dan PostgreSQL 16
 
 - **Agent:** Big Pickle

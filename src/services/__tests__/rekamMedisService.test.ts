@@ -221,6 +221,53 @@ describe('penguncian rekam medis dengan klaim disetujui', () => {
   })
 })
 
+describe('akses penuh admin untuk pengujian', () => {
+  it('mengizinkan admin menetapkan diagnosis pada rekam dokter lain', async () => {
+    vi.mocked(rekamMedisRepository.findById).mockResolvedValue(baseRecord as never)
+    vi.mocked(masterRepository.findDiagnosis).mockResolvedValue({
+      kode_icd10: 'J18.9',
+      nama_diagnosis: 'Pneumonia',
+    } as never)
+    vi.mocked(rekamMedisRepository.findDiagnosisByVisitAndCode).mockResolvedValue(null)
+    tx.rekamDiagnosis.create.mockResolvedValue({
+      id: 6,
+      kode_icd10: 'J18.9',
+      jenis: 'sekunder',
+      diagnosis: { nama_diagnosis: 'Pneumonia' },
+    })
+
+    const result = await rekamMedisService.addDiagnosis(actor(USER_ROLES.ADMIN_TI, 99), 10, {
+      kode_icd10: 'J18.9',
+      jenis: 'sekunder',
+    })
+
+    expect(result.id).toBe(6)
+  })
+
+  it('mengizinkan admin mencatat tindakan pada rekam dokter lain', async () => {
+    vi.mocked(rekamMedisRepository.findById).mockResolvedValue(baseRecord as never)
+    vi.mocked(masterRepository.findTindakan).mockResolvedValue({
+      kode_tindakan: '87.44',
+      nama_tindakan: 'Foto toraks',
+      tarif_standar: 150_000,
+    } as never)
+    vi.mocked(rekamMedisRepository.findTindakanByVisitAndCode).mockResolvedValue(null)
+    tx.detailTindakan.create.mockResolvedValue({
+      id_detail: 8,
+      kode_tindakan: '87.44',
+      jumlah: 1,
+      tindakan: { nama_tindakan: 'Foto toraks', tarif_standar: 150_000 },
+    })
+
+    const result = await rekamMedisService.addTindakan(actor(USER_ROLES.ADMIN_TI, 99), 10, {
+      kode_tindakan: '87.44',
+      jumlah: 1,
+    })
+
+    expect(result.id_detail).toBe(8)
+  })
+})
+
 describe('otorisasi tindakan', () => {
   it('menolak dokter mencatat tindakan', async () => {
     vi.mocked(rekamMedisRepository.findById).mockResolvedValue(baseRecord as never)
