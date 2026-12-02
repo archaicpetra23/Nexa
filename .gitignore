@@ -39,6 +39,9 @@ tmp/
 out/
 *.tsbuildinfo
 
+# Vercel
+.vercel/
+
 # Prisma
 prisma/*.db
 prisma/*.db-journal

@@ -163,6 +163,7 @@ Buat database bernama `nexa` di PostgreSQL lokal, salin `.env.example` ke `.env`
 
 ```dotenv
 DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/nexa?schema=public"
+DIRECT_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/nexa?schema=public"
 JWT_SECRET="OUTPUT_DARI_OPENSSL"
 COOKIE_SECURE=false
 NODE_ENV=development
@@ -215,6 +216,49 @@ npm run verify
 ```
 
 `npm run verify` menjalankan lima tahap: kualitas statis, database, smoke test HTTP/RBAC, audit keamanan statis, dan kelengkapan dokumentasi. Gunakan `VERIFY_SKIP_BUILD=1` untuk melewati build ulang dan `VERIFY_BASE_URL` untuk menguji server yang sudah berjalan.
+
+---
+
+## Deploy ke Vercel
+
+Vercel tidak dapat menjangkau PostgreSQL lokal (`localhost`). Siapkan database PostgreSQL
+terkelola (Neon, Supabase, Vercel Postgres, atau provider lain) sebelum deploy, lalu gunakan
+connection string dari provider tersebut.
+
+1. Impor repository GitHub ini di dashboard Vercel. Framework Next.js terdeteksi otomatis.
+2. Tambahkan Environment Variables untuk Production (ulangi untuk Preview bila perlu):
+
+   | Variabel | Nilai |
+   | :--- | :--- |
+   | `DATABASE_URL` | Connection string pooler (Neon: host memakai `-pooler`) |
+   | `DIRECT_URL` | Connection string langsung/non-pooler untuk migrasi |
+   | `JWT_SECRET` | Hasil `openssl rand -base64 32` (jangan pakai nilai lokal) |
+   | `COOKIE_SECURE` | `true` |
+   | `ENABLE_HSTS` | `true` (opsional) |
+   | `RATE_LIMIT_ENABLED` | `true` |
+   | `SEED_DEMO_ACCOUNTS` | `false` (seed tidak dijalankan Vercel; isi data manual) |
+
+3. Deploy. Script `vercel-build` menjalankan `prisma generate`, `prisma migrate deploy`, lalu
+   `next build`. Migrasi memakai `DIRECT_URL`, sedangkan aplikasi memakai `DATABASE_URL`.
+4. Isi database cloud satu kali dari mesin lokal dengan mengarahkan env ke database tersebut:
+
+   ```bash
+   export DATABASE_URL="postgresql://...pooler..."
+   export DIRECT_URL="postgresql://...direct..."
+   npm run prisma:seed
+   BULK_SEED_COUNT=350000 BULK_SEED_BATCH=5000 npm run prisma:seed:bulk
+   ```
+
+   Tanpa langkah ini aplikasi akan tampil kosong karena Vercel tidak menjalankan seed otomatis.
+
+Catatan deploy:
+
+- Jangan commit `.env`; seluruh nilai rahasia diisi lewat dashboard Vercel.
+- Gunakan koneksi pooler untuk runtime serverless agar koneksi database tidak habis.
+- Rate limiter middleware bersifat in-memory per instance serverless; gunakan layanan terpusat
+  bila butuh pembatasan ketat lintas instance.
+- Dataset 350 ribu baris memakai ruang sekitar 250 MB; pastikan kuota provider mencukupi.
+- Setelah deploy, cek `https://<domain>/api/health` dan login dengan akun demo.
 
 ---
 

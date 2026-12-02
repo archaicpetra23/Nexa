@@ -8,6 +8,28 @@
 > TypeScript) dengan Prisma ORM dan PostgreSQL 16. Riwayat entri di bawah catatan ini adalah log
 > stack lama dan dipertahankan apa adanya sebagai arsip historis. Kode lama tersedia di `legacy/`.
 
+## [2026-12-02 19:06] — Persiapan deploy Vercel
+
+- **Agent:** Big Pickle
+- **Tipe:** Konfigurasi
+- **Status:** Selesai
+- **Modul:** Deployment / Build
+- **File terdampak:**
+  - `prisma/schema.prisma`
+  - `package.json`
+  - `.env.example`, `.gitignore`, `README.md`, `docs/DevLog.md`
+- **Deskripsi:**
+  Menyiapkan repositori agar dapat dideploy ke Vercel. Generator Prisma mendapat binary target
+  `rhel-openssl-3.0.x`, datasource memakai `DIRECT_URL` untuk migrasi di samping `DATABASE_URL`
+  untuk runtime, dan ditambahkan script `postinstall` serta `vercel-build`
+  (`prisma generate`, `prisma migrate deploy`, `next build`). README memuat panduan environment
+  variable Vercel, langkah seeding database cloud, dan catatan pooler serta rate limiter.
+- **Pengujian:**
+  `npx prisma validate`, `npm run typecheck`, dan `npm run verify` lulus 69 pemeriksaan tanpa
+  kegagalan menggunakan `DIRECT_URL` lokal.
+- **Error/Kendala:** –
+- **Next Step:** Isi database PostgreSQL cloud dan environment variable di dashboard Vercel.
+
 ## [2026-12-02 15:14] — Bulk seed 350.000 pasien, kunjungan, dan klaim
 
 - **Agent:** Big Pickle
