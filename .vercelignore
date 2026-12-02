@@ -1,0 +1,9 @@
+# Arsip stack lama tidak ikut di-deploy ke Vercel
+legacy/
+frontend/
+dist-frontend/
+
+# Artefak lokal
+Aplikasi Front End.zip
+*.mp4
+*.log

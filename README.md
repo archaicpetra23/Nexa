@@ -225,6 +225,11 @@ Vercel tidak dapat menjangkau PostgreSQL lokal (`localhost`). Siapkan database P
 terkelola (Neon, Supabase, Vercel Postgres, atau provider lain) sebelum deploy, lalu gunakan
 connection string dari provider tersebut.
 
+Repo ini memakai `vercel.json` mode services dengan satu service `app` (Next.js) yang menjadi
+satu-satunya service publik di semua path. Folder arsip `legacy/`, `frontend/`, dan
+`dist-frontend/` dikecualikan lewat `.vercelignore` sehingga tidak ikut di-build. Tidak ada
+binding karena seluruh API berada di aplikasi Next.js yang sama.
+
 1. Impor repository GitHub ini di dashboard Vercel. Framework Next.js terdeteksi otomatis.
 2. Tambahkan Environment Variables untuk Production (ulangi untuk Preview bila perlu):
 
@@ -289,6 +294,8 @@ Nexa/
 ├── docs/                     # PRD, AGENTS.md, CODING_STYLE.md, Logging.md, DevLog.md
 ├── docker-compose.yml
 ├── Dockerfile
+├── vercel.json               # Konfigurasi services Vercel (satu service app)
+├── .vercelignore             # Pengecualian arsip legacy dari deploy
 ├── .env.example
 └── README.md
 ```

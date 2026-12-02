@@ -8,6 +8,28 @@
 > TypeScript) dengan Prisma ORM dan PostgreSQL 16. Riwayat entri di bawah catatan ini adalah log
 > stack lama dan dipertahankan apa adanya sebagai arsip historis. Kode lama tersedia di `legacy/`.
 
+## [2026-12-02 19:57] — Konfigurasi vercel.json untuk deploy satu service
+
+- **Agent:** Big Pickle
+- **Tipe:** Konfigurasi
+- **Status:** Selesai
+- **Modul:** Deployment
+- **File terdampak:**
+  - `vercel.json`, `.vercelignore`
+  - `README.md`, `docs/DevLog.md`
+- **Deskripsi:**
+  Vercel mendeteksi repo sebagai proyek multi-service karena keberadaan `frontend/`,
+  `legacy/backend`, dan `legacy/frontend-vue-full`, lalu menolak deploy tanpa `vercel.json`.
+  Ditambahkan konfigurasi services dengan satu service `app` (Next.js di root) sebagai
+  satu-satunya service publik lewat rewrite catch-all. Arsip lama dikecualikan melalui
+  `.vercelignore`. Tidak ada binding karena seluruh Route Handler berada di aplikasi Next.js yang
+  sama dan `apiClient` memakai path relatif.
+- **Pengujian:**
+  `npm run vercel-build` (Prisma generate, migrate deploy, next build) lulus.
+  `VERIFY_SKIP_BUILD=1 npm run verify` lulus 68 pemeriksaan tanpa kegagalan.
+- **Error/Kendala:** –
+- **Next Step:** Import repo di dashboard Vercel dan isi environment variable database cloud.
+
 ## [2026-12-02 19:06] — Persiapan deploy Vercel
 
 - **Agent:** Big Pickle
