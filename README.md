@@ -182,6 +182,21 @@ npm run prisma:seed
 username, dan STR ditegakkan lewat partial unique index pada SQL migrasi sehingga schema Prisma
 tidak memakai `@unique` untuk kolom tersebut.
 
+Untuk dataset volume besar (pasien, kunjungan, dan klaim), jalankan bulk seed:
+
+```bash
+# Default 350.000 pasien, masing-masing satu kunjungan dan satu klaim
+npm run prisma:seed:bulk
+
+# Ubah jumlah target dan ukuran batch bila perlu
+BULK_SEED_COUNT=500000 BULK_SEED_BATCH=5000 npm run prisma:seed:bulk
+```
+
+Bulk seed bersifat aditif: data yang sudah ada tidak dihapus, dan penjalanan ulang hanya menambah
+selisih menuju target. NIK/No BPJS data bulk memakai prefiks `9999`/`999` agar tidak bertabrakan
+dengan data demo. Jalankan `npm run prisma:seed` lebih dulu agar akun demo `dokter` dan `casemix`
+serta tarif CBGs tersedia.
+
 ### 4. Jalankan Development Server & Test
 
 ```bash
@@ -210,7 +225,8 @@ Nexa/
 ├── prisma/
 │   ├── schema.prisma         # Skema database Prisma (3NF + soft delete)
 │   ├── migrations/           # File migrasi SQL & ekstensi pg_trgm
-│   └── seed.ts               # Data awal role, unit, akun demo, & master ICD
+│   ├── seed.ts               # Data awal role, unit, akun demo, & master ICD
+│   └── seedBulk.ts           # Bulk seed pasien, kunjungan, dan klaim
 ├── src/
 │   ├── middleware.ts         # Verifikasi JWT Edge & proteksi rute RBAC
 │   ├── app/

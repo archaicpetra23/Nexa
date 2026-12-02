@@ -8,6 +8,30 @@
 > TypeScript) dengan Prisma ORM dan PostgreSQL 16. Riwayat entri di bawah catatan ini adalah log
 > stack lama dan dipertahankan apa adanya sebagai arsip historis. Kode lama tersedia di `legacy/`.
 
+## [2026-12-02 15:14] — Bulk seed 350.000 pasien, kunjungan, dan klaim
+
+- **Agent:** Big Pickle
+- **Tipe:** Fitur Baru
+- **Status:** Selesai
+- **Modul:** Database / Seed
+- **File terdampak:**
+  - `prisma/seedBulk.ts`
+  - `package.json`, `README.md`, `docs/DevLog.md`
+- **Deskripsi:**
+  Menambahkan skrip bulk seed aditif untuk membuat 350.000 pasien, masing-masing dengan satu
+  kunjungan dan satu klaim, tanpa menghapus data demo yang sudah ada. Data disisipkan per batch
+  (default 2.000 baris) memakai `createMany` agar memori tetap terkendali. NIK dan No BPJS data
+  bulk memakai prefiks `9999`/`999` supaya tidak bertabrakan dengan data demo, status klaim
+  terdistribusi ke `disetujui`/`pending`/`draft`/`ditolak` dengan alasan wajib terisi, dan skrip
+  bersifat idempoten: penjalanan ulang hanya menambah selisih menuju target.
+- **Pengujian:**
+  Bulk seed selesai dalam 68,8 detik. Hasil: 350.007 pasien, 350.007 rekam medis, 350.005 klaim,
+  tanpa NIK duplikat, tanpa rekam/klaim yatim, dan tanpa alasan status yang tidak valid; ukuran
+  database 246 MB. Penjalanan ulang menambah 0 baris. `npm run verify` lulus 69 pemeriksaan
+  tanpa kegagalan dengan dataset besar.
+- **Error/Kendala:** –
+- **Next Step:** –
+
 ## [2026-12-02 14:54] — Tombol pensil untuk edit status klaim pada daftar klaim
 
 - **Agent:** Big Pickle
