@@ -6,7 +6,31 @@
 > **Catatan Penggantian Stack (2026-12-02):** Mulai titik ini proyek Nexa tidak lagi memakai
 > backend Go dan frontend Vue. Seluruh aplikasi kini berupa satu aplikasi Next.js 14 (App Router,
 > TypeScript) dengan Prisma ORM dan PostgreSQL 16. Riwayat entri di bawah catatan ini adalah log
-> stack lama dan dipertahankan apa adanya sebagai arsip historis. Kode lama tersedia di `legacy/`.
+> stack lama dan dipertahankan apa adanya sebagai arsip historis. Kode lama tersedia di branch
+> `legacy-archive` dan tag `legacy-archive-2026-12-02`.
+
+## [2026-12-02 21:10] — Keluar dari mode services Vercel agar middleware didukung
+
+- **Agent:** Big Pickle
+- **Tipe:** Perbaikan
+- **Status:** Selesai
+- **Modul:** Deployment / Struktur Repo
+- **File terdampak:**
+  - `frontend/`, `legacy/`, `dist-frontend/` (dihapus dari `main`, diarsipkan ke branch `legacy-archive`)
+  - `vercel.json`, `README.md`, `docs/DevLog.md`
+- **Deskripsi:**
+  Vercel Services tidak mendukung Next.js middleware dan Edge runtime di dalam service, sedangkan
+  aplikasi Nexa memakai `src/middleware.ts` untuk autentikasi, RBAC, dan rate limiter. Karena itu
+  project tidak dapat dideploy sebagai multi-service. Seluruh isi repo diarsipkan ke branch
+  `legacy-archive` dan tag `legacy-archive-2026-12-02`, lalu folder `frontend/`, `legacy/`, dan
+  `dist-frontend/` dihapus dari `main`. `vercel.json` diubah menjadi konfigurasi project Next.js
+  tunggal tanpa `services`.
+- **Pengujian:**
+  `npm run verify` lulus 69 pemeriksaan tanpa kegagalan setelah folder arsip dihapus.
+  Branch `legacy-archive` dan tag `legacy-archive-2026-12-02` sudah dipush ke origin.
+- **Error/Kendala:** –
+- **Next Step:** Hapus project Vercel multi-service lama, lalu impor ulang `main` sebagai project
+  Next.js biasa.
 
 ## [2026-12-02 20:43] — Pisahkan migrasi database dari build Vercel
 

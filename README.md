@@ -225,12 +225,14 @@ Vercel tidak dapat menjangkau PostgreSQL lokal (`localhost`). Siapkan database P
 terkelola (Neon, Supabase, Vercel Postgres, atau provider lain) sebelum deploy, lalu gunakan
 connection string dari provider tersebut.
 
-Repo ini memakai `vercel.json` mode services dengan satu service `app` (Next.js) yang menjadi
-satu-satunya service publik di semua path. Folder arsip `legacy/`, `frontend/`, dan
-`dist-frontend/` dikecualikan lewat `.vercelignore` sehingga tidak ikut di-build. Tidak ada
-binding karena seluruh API berada di aplikasi Next.js yang sama.
+Repo ini dideploy sebagai satu project Next.js biasa, bukan mode services. `vercel.json` hanya
+mengatur framework dan build command, sehingga `src/middleware.ts` untuk autentikasi, RBAC, dan
+rate limiter tetap berjalan. Folder arsip stack lama sudah tidak ada di branch `main`; salinannya
+tersedia di branch `legacy-archive` dan tag `legacy-archive-2026-12-02`.
 
-1. Impor repository GitHub ini di dashboard Vercel. Framework Next.js terdeteksi otomatis.
+1. Impor repository GitHub ini di dashboard Vercel dan pilih framework Next.js. Jika project
+   Vercel lama dibuat sebagai multi-service, hapus project itu lalu impor ulang dari branch
+   `main` agar terdeteksi sebagai aplikasi Next.js tunggal.
 2. Tambahkan Environment Variables untuk Production (ulangi untuk Preview bila perlu):
 
    | Variabel | Nilai |
@@ -301,7 +303,7 @@ Nexa/
 ├── docs/                     # PRD, AGENTS.md, CODING_STYLE.md, Logging.md, DevLog.md
 ├── docker-compose.yml
 ├── Dockerfile
-├── vercel.json               # Konfigurasi services Vercel (satu service app)
+├── vercel.json               # Konfigurasi build Vercel (project Next.js tunggal)
 ├── .vercelignore             # Pengecualian arsip legacy dari deploy
 ├── .env.example
 └── README.md
