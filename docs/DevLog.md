@@ -8,6 +8,29 @@
 > TypeScript) dengan Prisma ORM dan PostgreSQL 16. Riwayat entri di bawah catatan ini adalah log
 > stack lama dan dipertahankan apa adanya sebagai arsip historis. Kode lama tersedia di `legacy/`.
 
+## [2026-12-02 14:54] — Tombol pensil untuk edit status klaim pada daftar klaim
+
+- **Agent:** Big Pickle
+- **Tipe:** Fitur Baru
+- **Status:** Selesai
+- **Modul:** Klaim
+- **File terdampak:**
+  - `src/app/(app)/klaim/page.tsx`
+  - `src/app/(app)/klaim/KlaimTable.tsx`
+  - `src/app/(app)/klaim/[id]/page.tsx`
+  - `scripts/verify.sh`, `docs/DevLog.md`
+- **Deskripsi:**
+  Menambahkan tombol pensil di samping status pada tabel klaim. Tombol langsung menuju panel edit
+  status di halaman detail klaim. Tombol hanya tampil untuk `admin_ti` dan `petugas_casemix`;
+  status `disetujui` menampilkan ikon nonaktif karena bersifat final, dan `keuangan` tidak melihat
+  tombol tersebut.
+- **Pengujian:**
+  `npm run typecheck`, `npm run lint`, `npx vitest run` (56 test lulus), dan `npm run build` lulus.
+  `VERIFY_SKIP_BUILD=1 npm run verify` lulus 68 pemeriksaan tanpa kegagalan, termasuk pemeriksaan
+  visibilitas tombol pensil untuk admin dan penyembunyiannya untuk `keuangan`.
+- **Error/Kendala:** –
+- **Next Step:** –
+
 ## [2026-12-02 14:41] — Admin dan petugas casemix dapat mengubah status klaim
 
 - **Agent:** Big Pickle

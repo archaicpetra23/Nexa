@@ -216,6 +216,17 @@ if curl -sf "$BASE/api/health" >/dev/null 2>&1; then
   expect_status "manajemen GET /laporan" 200 "$BASE/laporan" "$manajemen"
   expect_status "manajemen GET /admin ditolak" 307 "$BASE/admin" "$manajemen"
 
+  if curl -s -b "$admin" "$BASE/klaim" | grep -q 'Edit status klaim'; then
+    pass "admin melihat tombol pensil edit status klaim"
+  else
+    fail "tombol pensil edit status klaim tidak muncul untuk admin"
+  fi
+  if curl -s -b "$keuangan" "$BASE/klaim" | grep -q 'Edit status klaim'; then
+    fail "keuangan seharusnya tidak melihat tombol edit status klaim"
+  else
+    pass "keuangan tidak melihat tombol edit status klaim"
+  fi
+
   expect_json "daftar pasien untuk petugas" '.success == true and (.data.items | length) >= 1' "$BASE/api/v1/pasien" "$petugas"
   expect_status "petugas membaca klaim ditolak" 403 "$BASE/api/v1/klaim" "$petugas"
   expect_status "dokter membuka admin API ditolak" 403 "$BASE/api/v1/admin/users" "$dokter"

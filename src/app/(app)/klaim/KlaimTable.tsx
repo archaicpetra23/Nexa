@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { CreditCard, Download, Filter } from 'lucide-react'
+import { CreditCard, Download, Filter, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -35,6 +35,7 @@ export function KlaimTable({
   tanggalMulai,
   tanggalSelesai,
   canExport,
+  canUpdateStatus,
 }: {
   items: ClaimRow[]
   total: number
@@ -44,6 +45,7 @@ export function KlaimTable({
   tanggalMulai: string
   tanggalSelesai: string
   canExport: boolean
+  canUpdateStatus: boolean
 }) {
   return (
     <>
@@ -162,12 +164,36 @@ export function KlaimTable({
                       {formatCurrency(row.nominal_klaim)}
                     </td>
                     <td className="px-5 py-3">
-                      <StatusBadge status={row.status_klaim} />
-                      {row.alasan_pending_tolak ? (
-                        <p className="mt-1 max-w-[180px] truncate text-[11px] text-slate-400" title={row.alasan_pending_tolak}>
-                          {row.alasan_pending_tolak}
-                        </p>
-                      ) : null}
+                      <div className="flex items-start gap-2">
+                        <div className="min-w-0">
+                          <StatusBadge status={row.status_klaim} />
+                          {row.alasan_pending_tolak ? (
+                            <p className="mt-1 max-w-[180px] truncate text-[11px] text-slate-400" title={row.alasan_pending_tolak}>
+                              {row.alasan_pending_tolak}
+                            </p>
+                          ) : null}
+                        </div>
+                        {canUpdateStatus ? (
+                          row.status_klaim === 'disetujui' ? (
+                            <span
+                              className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-slate-300"
+                              aria-label="Status klaim sudah final"
+                              title="Status disetujui bersifat final"
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                          ) : (
+                            <Link
+                              href={`/klaim/${row.id_klaim}#status-klaim`}
+                              className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-[#EDF1F4] hover:text-primary"
+                              aria-label={`Edit status klaim ${claimCode(row.id_klaim)}`}
+                              title="Edit status klaim"
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                          )
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))

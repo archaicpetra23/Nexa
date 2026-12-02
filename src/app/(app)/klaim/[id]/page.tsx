@@ -190,11 +190,13 @@ export default async function KlaimDetailPage({ params }: { params: { id: string
         </div>
 
         <div className="space-y-5">
-          <ClaimStatusForm
-            klaimId={claim.id_klaim}
-            currentStatus={claim.status_klaim}
-            allowed={allowed}
-          />
+          <div id="status-klaim" className="scroll-mt-24">
+            <ClaimStatusForm
+              klaimId={claim.id_klaim}
+              currentStatus={claim.status_klaim}
+              allowed={allowed}
+            />
+          </div>
           <Panel>
             <PanelHead title="Alur Status Klaim" description="Ketentuan transisi oleh petugas casemix atau admin" />
             <ol className="space-y-2.5 border-t border-[#E5E2DB] px-5 py-4 text-[13px] text-[#6B7280]">

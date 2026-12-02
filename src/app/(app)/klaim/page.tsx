@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { CreditCard } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageChrome'
 import { getCurrentUser } from '@/lib/auth'
-import { canReadClaim } from '@/lib/permissions'
+import { canReadClaim, canUpdateClaimStatus } from '@/lib/permissions'
 import { readPage, readParam } from '@/lib/searchParams'
 import { klaimService } from '@/services/klaimService'
 import { ALL_KLAIM_STATUS, USER_ROLES } from '@/types'
@@ -59,6 +59,7 @@ export default async function KlaimPage({
         tanggalMulai={tanggalMulai}
         tanggalSelesai={tanggalSelesai}
         canExport={canExport}
+        canUpdateStatus={canUpdateClaimStatus(user)}
       />
     </>
   )
