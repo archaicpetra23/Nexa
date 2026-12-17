@@ -221,6 +221,28 @@ npm run verify
 
 ## Deploy ke Vercel
 
+### CI/CD dengan GitHub Actions
+
+Workflow pada `.github/workflows/ci-cd.yml` menjalankan validasi Prisma, type check, lint,
+unit test, dan production build pada setiap pull request menuju `main` dan setiap push ke `main`.
+Deploy production hanya dijalankan setelah semua pemeriksaan berhasil pada push ke `main`.
+Pull request hanya diuji dan tidak pernah di-deploy.
+
+Agar deploy otomatis aktif, tambahkan tiga **Actions secrets** di repository GitHub melalui
+**Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Nilai |
+| :--- | :--- |
+| `VERCEL_TOKEN` | Token dari pengaturan akun Vercel |
+| `VERCEL_ORG_ID` | ID team/account dari pengaturan Vercel |
+| `VERCEL_PROJECT_ID` | ID project Nexa dari pengaturan project Vercel |
+
+Environment produksi seperti `DATABASE_URL`, `DIRECT_URL`, dan `JWT_SECRET` tetap disimpan di
+pengaturan project Vercel; jangan masukkan nilainya ke GitHub Actions atau ke repository.
+Pastikan project Vercel yang dipilih sudah memiliki environment variable produksi dan build
+berhasil secara manual satu kali. Jika deploy produksi juga otomatis diaktifkan melalui integrasi
+Git Vercel, nonaktifkan salah satu jalur tersebut agar tidak terjadi deploy ganda.
+
 Vercel tidak dapat menjangkau PostgreSQL lokal (`localhost`). Siapkan database PostgreSQL
 terkelola (Neon, Supabase, Vercel Postgres, atau provider lain) sebelum deploy, lalu gunakan
 connection string dari provider tersebut.
